@@ -29,7 +29,7 @@ Brock, Lakonishok and LeBaron (1992) reopened the question. They tested two fami
 \item \term{Moving-average rules}\index{moving-average rule} compare a short moving average of the price, over 1 to 5 days, with a long one, over 50 to 200 days. They buy when the short average rises above the long one and sell when it falls below, so they stay invested while the trend is up and step aside when it turns down (Figure~\ref{fig:06-ma-rule}). 
 \item \term{Breakout rules}\index{breakout rule} buy when the price rises above its highest level of the past few months, and sell when it falls below its lowest level (Figure~\ref{fig:06-breakout-rule}).
 \end{itemize}
-Across 26 versions of these rules, the days that followed a buy signal earned much more than the days that followed a sell signal, a gap that standard models of random prices could not reproduce. Many financial websites still draw the 50-day and 200-day moving averages on their stock charts, so the rules they tested are ones that ordinary investors see every day.
+Across 26 versions of these rules, the days that followed a buy signal earned much more than the days that followed a sell signal, a gap that standard models of random prices could not reproduce. The 50-day and 200-day averages that many financial websites still draw on their stock charts are the long averages of these rules, which compare them with the price itself or with an average of a few days. Many chart readers instead compare the 50-day average with the 200-day one, a slower version of the same idea.
 
 \providecolor{fenavy}{HTML}{1B2A6B}
 \providecolor{feorange}{HTML}{B8481C}
@@ -110,13 +110,80 @@ A \textbf{moving-average rule}\index{technical trading rule!moving average|textb
 \end{equation}
 where $s$ is the short window and $l$ the long one. Inside the band no new signal is given. The band filters out ``whipsaws,'' the many small crossings that happen when the two averages are close. A rule is described by its two windows and its band, so ``1--200, 1\%'' means today's price against the 200-day average with a 1\% band.
 
-Brock, Lakonishok and LeBaron used the rule in two ways. In the \term{variable-length moving average} (VMA) version, the investor holds the position for as long as the signal lasts. In the \textbf{fixed-length moving average} (FMA) version, the investor acts only when the short average crosses the long one and then holds for a fixed ten days, which lets the researcher measure what happens after a crossing.
+Brock, Lakonishok and LeBaron used the rule in two ways. In the \term{variable-length moving average} (VMA) version, the investor holds the position for as long as the signal lasts. In the \textbf{fixed-length moving average} (FMA) version, the investor acts only when the short average crosses the long one and then holds for a fixed ten days, which lets the researcher measure what happens after a crossing (Figure~\ref{fig:08-vma-fma}).
+
+\begin{figure}[htbp]
+\centering
+\scalebox{0.9}{%
+\begin{tikzpicture}[font=\small]
+\begin{axis}[width=0.75\linewidth, height=0.32\linewidth, axis lines=left, xmin=0, xmax=100, ymin=88, ymax=112, ylabel={Price}, xtick=\empty, ytick=\empty, clip=false, domain=0:100, samples=101, legend style={draw=none, fill=none, font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=0.8em}}, legend cell align=left]
+\addplot[fenavy, thick, no marks] {100+0.05*x+6*sin(deg(2*pi*(x-20)/100))};
+\addlegendentry{Short average}
+\addplot[black, thick, dashed, no marks] {100+0.05*x};
+\addlegendentry{Long average}
+\addlegendimage{area legend, fill=fenavy!30, draw=none}
+\addlegendentry{Held after a buy signal}
+\addlegendimage{area legend, fill=feorange!30, draw=none}
+\addlegendentry{Held after a sell signal}
+% Crossings
+\fill[fenavy] (axis cs:20,101) circle (2.2pt);
+\node[fenavy, anchor=north west, font=\footnotesize] at (axis cs:21,100.3) {buy signal};
+\fill[feorange] (axis cs:70,103.5) circle (2.2pt);
+\node[feorange, anchor=south west, font=\footnotesize] at (axis cs:71,104) {sell signal};
+% VMA strip: follows each signal until the opposite one
+\fill[feorange!30] (axis cs:0,82.5) rectangle (axis cs:20,85.5);
+\fill[fenavy!30] (axis cs:20,82.5) rectangle (axis cs:70,85.5);
+\fill[feorange!30] (axis cs:70,82.5) rectangle (axis cs:100,85.5);
+\draw[gray!60] (axis cs:0,82.5) rectangle (axis cs:100,85.5);
+\node[anchor=east, font=\footnotesize] at (axis cs:-1,84) {VMA};
+\node[font=\footnotesize] at (axis cs:45,84) {held until the next signal};
+% FMA strip: ten days after each crossing
+\fill[fenavy!30] (axis cs:20,78.5) rectangle (axis cs:30,81.5);
+\fill[feorange!30] (axis cs:70,78.5) rectangle (axis cs:80,81.5);
+\draw[gray!60] (axis cs:0,78.5) rectangle (axis cs:100,81.5);
+\node[anchor=east, font=\footnotesize] at (axis cs:-1,80) {FMA};
+\node[anchor=west, font=\footnotesize] at (axis cs:31,80) {10 days};
+\node[anchor=west, font=\footnotesize] at (axis cs:81,80) {10 days};
+\draw[densely dotted, gray] (axis cs:20,81.5) -- (axis cs:20,101);
+\draw[densely dotted, gray] (axis cs:70,81.5) -- (axis cs:70,103.5);
+\node[font=\small] at (axis cs:50,75) {Trading day};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{The two versions of the moving-average rule differ only in how long each signal is followed. The variable-length version (VMA) follows a signal until the opposite signal arrives, so it holds a position on every day. The fixed-length version (FMA) acts only on the day the short average crosses the long one and holds for ten days, so each crossing becomes a separate event whose aftermath can be measured. The prices are schematic, not real data.}
+\label{fig:08-vma-fma}
+\end{figure}
+
 
 A \textbf{trading-range breakout rule}\index{technical trading rule!trading-range breakout|textbf} uses recent highs and lows instead of averages. Traders call the recent high a \term{resistance level} and the recent low a \term{support level}. The rule buys when the price rises above the maximum of the past $n$ days and sells when it falls below the minimum:
 \begin{equation}
   \text{buy if } P_t > (1+b)\max_{1\le i\le n} P_{t-i}, \qquad \text{sell if } P_t < (1-b)\min_{1\le i\le n} P_{t-i}.
   \label{eq:08-trb}
 \end{equation}
+The band works as in the moving-average rule. Because the maximum of the past $n$ days includes yesterday's price, a buy signal can come only on a day when the price rises by more than the band, so a slow drift above the old high never triggers one (Figure~\ref{fig:08-breakout-band}).
+
+\begin{figure}[htbp]
+\centering
+\scalebox{0.9}{%
+\begin{tikzpicture}[font=\small]
+\begin{axis}[width=0.75\linewidth, height=0.36\linewidth, axis lines=left, xmin=0, xmax=72, ymin=94, ymax=109, ylabel={Price}, xlabel={Trading day}, every tick label/.style={font=\small}, clip=false, legend style={draw=none, fill=none, font=\footnotesize, at={(0.5,-0.32)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=0.8em}}, legend cell align=left]
+\fill[fenavy!8] (axis cs:63,94) rectangle (axis cs:72,109);
+\addplot[fenavy, thick, no marks] coordinates {(0,97.00) (1,97.75) (2,97.94) (3,98.27) (4,99.12) (5,99.70) (6,99.83) (7,100.35) (8,101.21) (9,101.60) (10,101.76) (11,102.46) (12,103.25) (13,102.50) (14,101.82) (15,101.68) (16,101.34) (17,100.51) (18,100.01) (19,99.91) (20,99.38) (21,98.55) (22,98.24) (23,98.09) (24,97.39) (25,96.66) (26,96.49) (27,96.20) (28,95.39) (29,95.73) (30,96.55) (31,96.98) (32,97.05) (33,97.59) (34,98.37) (35,98.62) (36,98.76) (37,99.47) (38,100.13) (39,100.25) (40,100.54) (41,101.34) (42,101.83) (43,101.90) (44,102.38) (45,103.18) (46,103.48) (47,102.93) (48,102.93) (49,102.97) (50,102.46) (51,102.04) (52,102.16) (53,102.04) (54,101.44) (55,101.60) (56,102.15) (57,102.24) (58,102.07) (59,102.42) (60,102.90) (61,102.82) (62,103.00) (63,105.30) (64,105.60) (65,105.40) (66,106.10) (67,106.60) (68,106.40) (69,107.00) (70,107.40) (71,107.20) (72,107.90)};
+\addlegendentry{Daily price}
+\addplot[black, thick, no marks] coordinates {(13,103.25) (14,103.25) (15,103.25) (16,103.25) (17,103.25) (18,103.25) (19,103.25) (20,103.25) (21,103.25) (22,103.25) (23,103.25) (24,103.25) (25,103.25) (26,103.25) (27,103.25) (28,103.25) (29,103.25) (30,103.25) (31,103.25) (32,103.25) (33,103.25) (34,103.25) (35,103.25) (36,103.25) (37,103.25) (38,103.25) (39,103.25) (40,103.25) (41,103.25) (42,103.25) (43,103.25) (44,103.25) (45,103.25) (46,103.25) (47,103.48) (48,103.48) (49,103.48) (50,103.48) (51,103.48) (52,103.48) (53,103.48) (54,103.48) (55,103.48) (56,103.48) (57,103.48) (58,103.48) (59,103.48) (60,103.48) (61,103.48) (62,103.48) (63,103.48) (64,105.30) (65,105.60) (66,105.60) (67,106.10) (68,106.60) (69,106.60) (70,107.00) (71,107.40) (72,107.40)};
+\addlegendentry{50-day high (resistance)}
+\addplot[black, thin, dashed, no marks] coordinates {(13,104.28) (14,104.28) (15,104.28) (16,104.28) (17,104.28) (18,104.28) (19,104.28) (20,104.28) (21,104.28) (22,104.28) (23,104.28) (24,104.28) (25,104.28) (26,104.28) (27,104.28) (28,104.28) (29,104.28) (30,104.28) (31,104.28) (32,104.28) (33,104.28) (34,104.28) (35,104.28) (36,104.28) (37,104.28) (38,104.28) (39,104.28) (40,104.28) (41,104.28) (42,104.28) (43,104.28) (44,104.28) (45,104.28) (46,104.28) (47,104.52) (48,104.52) (49,104.52) (50,104.52) (51,104.52) (52,104.52) (53,104.52) (54,104.52) (55,104.52) (56,104.52) (57,104.52) (58,104.52) (59,104.52) (60,104.52) (61,104.52) (62,104.52) (63,104.52) (64,106.35) (65,106.66) (66,106.66) (67,107.16) (68,107.67) (69,107.67) (70,108.07) (71,108.47) (72,108.47)};
+\addlegendentry{1\% above the high}
+\fill[gray] (axis cs:46,103.48) circle (2.2pt);
+\draw[gray, thin] (axis cs:46,103.48) -- (axis cs:40,107.3) node[anchor=south, inner sep=1pt, font=\footnotesize, align=center] {new high inside the band:\\no signal};
+\fill[fenavy] (axis cs:63,105.3) circle (2.2pt);
+\draw[fenavy, thin] (axis cs:63,105.3) -- (axis cs:57,98.5) node[anchor=north, inner sep=1pt, font=\footnotesize, align=center] {buy: more than 1\%\\above the high};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{A breakout rule with a band waits for a decisive move. The simulated price is shown with the highest price of the previous 50 days, the resistance level, and a line 1\% above it. On day 46 the price edges above the old high without clearing the band, so the rule gives no signal, and that price becomes the new high. On day 63 the price jumps more than 1\% above the high, and the rule buys (shaded). The sell side works the same way with the 50-day low, the support level.}
+\label{fig:08-breakout-band}
+\end{figure}
 
 \textbf{Worked example.} Suppose an index closes at 104 today. Its 200-day average is 100 and its 50-day high is 103. The 1--200 rule with a 1\% band compares 104 with $1.01 \times 100 = 101$ and signals a buy. The 50-day breakout rule with a 1\% band compares 104 with $1.01 \times 103 = 104.03$ and gives no signal, because the price has not cleared the band.
 
@@ -124,25 +191,57 @@ A \textbf{trading-range breakout rule}\index{technical trading rule!trading-rang
 
 Chapter~\ref{ch:04} studied \textbf{cross-sectional momentum}: it ranks stocks against each other and buys the relative winners. \textbf{Time-series momentum}\index{momentum!time-series|textbf} looks at each asset on its own. It asks only whether the asset's own excess return over the look-back period was positive or negative, and holds it long or short accordingly. In a year when every market rises, cross-sectional momentum is still long half the assets and short the other half, while time-series momentum is long all of them.
 
-Moskowitz, Ooi and Pedersen define the strategy for asset $s$ as follows. At the end of month $t$, look at the asset's excess return over the past twelve months, $r^s_{t-12,t}$. If it is positive, go long for one month; if it is negative, go short. The position is scaled by the asset's volatility, as described in the next subsection. The monthly return is
-\begin{equation}
-  r^{\text{TSMOM},s}_{t,t+1} = \operatorname{sign}\left(r^s_{t-12,t}\right) \frac{40\%}{\sigma^s_t}\, r^s_{t,t+1},
-  \label{eq:08-tsmom}
-\end{equation}
-where $\sigma^s_t$ is the asset's annualized volatility estimated with data up to month $t$. A twelve-month time-series momentum signal is a close cousin of a moving-average rule: an asset whose price is above its level of a year ago is usually also above its long moving average. Both rules ask the same question, ``has the price been going up?'', in slightly different ways.
+Moskowitz, Ooi and Pedersen built their strategy from the steps described in the technical note on time-series momentum in Chapter~\ref{ch:04} (Section~\ref{sec:05-foundations}), and Figure~\ref{fig:08-tsmom} shows them at work. At the end of each month, the strategy looks at each market's excess return over the past twelve months. It goes long if that return is positive and short if it is negative, sizes the position so that a calm market gets a large position and a volatile one a small position, and holds it for one month. In the figure, a bond that has risen and is calm gets a large long position, while oil, which has fallen and is volatile, gets a small short position.
+
+\providecolor{fenavy}{HTML}{1B2A6B}
+\providecolor{feorange}{HTML}{B8481C}
+\begin{figure}[htbp]
+\centering
+\scalebox{0.9}{%
+\begin{tikzpicture}[x=0.82cm, y=1cm, font=\small,
+    piece/.style={draw=fenavy!60, fill=fenavy!6, rounded corners=2pt, align=center, minimum height=1.55cm, text width=3.3cm, inner sep=3pt}]
+  % Timeline: look-back window and holding month
+  \fill[fenavy]  (0,0.25) rectangle (12,0.95);
+  \fill[gray!55] (12,0.25) rectangle (13,0.95);
+  \node[white] at (6,0.6) {look back: excess return over the past 12 months};
+  \draw[-stealth, thick] (0,0) -- (14.2,0) node[anchor=west] {months};
+  \foreach \m in {0,...,13} { \draw (\m,0.08) -- (\m,-0.08); }
+  \node[anchor=north] at (0,-0.12)  {$t-12$};
+  \node[anchor=north] at (12,-0.12) {$t$};
+  \node[anchor=north] at (13,-0.12) {$t+1$};
+  \node[anchor=south, align=center] at (12.5,1.0) {hold\\1 month};
+
+  % The three pieces of the equation
+  \node[piece] (dir)  at (2.2,-2.1)  {\textbf{1. Direction}\\[2pt] past year up: long\\ past year down: short};
+  \node[piece] (size) at (7.0,-2.1)  {\textbf{2. Size}\\[2pt] 40\% $\div$ volatility\\[2pt] calm asset: large\\ volatile asset: small};
+  \node[piece] (ret)  at (12.0,-2.1) {\textbf{3. Return earned}\\[2pt] the asset's excess\\ return next month};
+  \node at (4.6,-2.1) {\Large $\times$};
+  \node at (9.5,-2.1) {\Large $\times$};
+  \draw[-stealth, fenavy] (2.2,0.25) -- (dir.north);
+  \draw[-stealth, fenavy] (7.0,0.25) -- node[right, font=\footnotesize, text=black] {volatility up to $t$} (size.north);
+  \draw[-stealth, gray] (12.5,0.25) -- (12.5,-1.32);
+
+  % Worked example
+  \node[anchor=north, font=\footnotesize] at (7.0,-3.35) {%
+    \begin{tabular}{@{}lcccccc@{}}
+      \toprule
+      Asset & Past year & Direction & Volatility & Size & Next month & Strategy earns \\
+      \midrule
+      Bond & $+6\%$  & $+1$ & 5\%  & 8 & $+0.5\%$ & $+1 \times 8 \times 0.5\% = +4\%$ \\
+      Oil  & $-20\%$ & $-1$ & 40\% & 1 & $-3\%$ & $-1 \times 1 \times (-3\%) = +3\%$ \\
+      \bottomrule
+    \end{tabular}};
+\end{tikzpicture}%
+}
+\caption{Time-series momentum combines three pieces. At the end of month $t$, the strategy looks back over the past twelve months to choose a direction, uses the asset's recent volatility to choose a size, and then earns the asset's return over the next month. In the example, the bond has risen and is calm, so the strategy holds a large long position. Oil has fallen and is volatile, so it holds a small short position, which profits when oil keeps falling. The numbers are illustrative.}
+\label{fig:08-tsmom}
+\end{figure}
+
+A twelve-month time-series momentum signal is a close cousin of a moving-average rule: an asset whose price is above its level of a year ago is usually also above its long moving average. Both rules ask the same question, ``has the price been going up?'', in slightly different ways.
 
 \subsection{Volatility targeting across assets}
 
-A trend-following portfolio may hold a Treasury bond, whose volatility is about 5\% a year, next to crude oil, whose volatility can exceed 40\%. If both received the same dollar amount, oil would dominate the portfolio's risk. \term{Volatility targeting}\index{volatility targeting|textbf} sizes each position so that each contributes about the same risk. In plain words, a calm market such as government bonds gets a large position and a wild one such as oil gets a small one, so that neither dominates. The shaded box shows how the risk of each market is estimated.
-
-\begin{technote}
-\textbf{Technical note: estimating each market's volatility.} Moskowitz, Ooi and Pedersen estimate each asset's variance with an exponentially weighted average of past squared daily returns,
-\begin{equation}
-  \left(\sigma^s_t\right)^2 = 261 \sum_{i=0}^{\infty} (1-\delta)\,\delta^i \left(r^s_{t-1-i} - \bar r^s_t\right)^2,
-  \label{eq:08-ewma}
-\end{equation}
-where 261 annualizes a daily variance and $\delta$ is chosen so that the average age of the data, $\delta/(1-\delta)$, is 60 days. This is the EWMA estimator that Chapter~\ref{ch:07} develops further. The position in Equation~\eqref{eq:08-tsmom} is then $40\%/\sigma^s_t$, which targets an annual volatility of 40\% for each asset. With dozens of assets that do not move together, the diversified portfolio's volatility is far lower, about 12\% a year in their sample.
-\end{technote}
+A trend-following portfolio may hold a Treasury bond, whose volatility is about 5\% a year, next to crude oil, whose volatility can exceed 40\%. If both received the same dollar amount, oil would dominate the portfolio's risk. \term{Volatility targeting}\index{volatility targeting|textbf} sizes each position so that each contributes about the same risk. In plain words, a calm market such as government bonds gets a large position and a wild one such as oil gets a small one, so that neither dominates. Moskowitz, Ooi and Pedersen estimated each market's volatility from its recent daily returns, giving the latest days the most weight (Chapter~\ref{ch:07} explains the method), and sized every position to a volatility of 40\% a year. Because dozens of markets do not move together, the diversified portfolio's volatility was far lower, about 12\% a year in their sample.
 
 Two rules keep the test honest. The volatility estimate must use only data available before the position is taken, and the target must be fixed in advance, not chosen after seeing which value worked best.
 
@@ -206,7 +305,7 @@ Sullivan, Timmermann and White asked how many rules the profession had tried bef
 
 \subsection{Moskowitz, Ooi and Pedersen (2012) and Hurst, Ooi and Pedersen (2017)}
 
-Moskowitz, Ooi and Pedersen\index{Moskowitz, Ooi and Pedersen|textbf} moved the question to 58 liquid futures and forward contracts in commodities, currencies, equity indices and government bonds, evaluated from 1985 to 2009. Trends persisted for about a year and then partly reversed. The twelve-month strategy of Equation~\eqref{eq:08-tsmom} earned a positive average return in all 58 contracts, 52 of them significant, and the diversified portfolio had a Sharpe ratio above one, an alpha of about 1.6\% a month, and its best results in extreme market quarters, up or down.
+Moskowitz, Ooi and Pedersen\index{Moskowitz, Ooi and Pedersen|textbf} moved the question to 58 liquid futures and forward contracts in commodities, currencies, equity indices and government bonds, evaluated from 1985 to 2009. Trends persisted for about a year and then partly reversed. The twelve-month strategy of Figure~\ref{fig:08-tsmom} earned a positive average return in all 58 contracts, 52 of them significant, and the diversified portfolio had a Sharpe ratio above one, an alpha of about 1.6\% a month, and its best results in extreme market quarters, up or down.
 
 Hurst, Ooi and Pedersen (2017) simulated a similar strategy in 67 markets from 1880 to 2016, with higher trading costs in early decades and after typical hedge-fund fees of 2\% a year plus 20\% of profits. It earned positive returns in every decade and made money in most of the ten largest drawdowns, or falls from a previous peak, of a 60/40 stock--bond portfolio.
 
