@@ -248,7 +248,13 @@ The published evidence does not yet support a yes answer, but it is too new to r
 \section{What practitioners and investors can use}
 \label{sec:21-investors}
 
-Benchmark any foundation model against the historical mean, an autoregression and HAR, on the same rolling origins, and treat any evaluation before its training cutoff as possibly contaminated. Use foundation models as a second opinion, because averaging one with a classical model consistently beats either alone, and check that the intervals cover the outcome as often as they promise. Ask a vendor which classical benchmarks were used, what the training cutoff is, and how performance compares before and after it.
+Suppose an analyst is offered a foundation model, a large model trained in advance on many time series, to forecast returns or volatility. The evidence in this chapter suggests three things.
+
+First, she should compare it with simple benchmarks on equal terms. These are the historical mean, an autoregression and HAR, all tested on the same rolling forecast dates.
+
+Second, she should watch for contamination. Any test on data from before the model's training cutoff may be contaminated, because the model may have seen those data during training.
+
+Third, she should use the model as a second opinion. Averaging a foundation model with a classical model has consistently beaten either one alone. She should also check that the model's forecast ranges contain the outcome as often as they promise. Before buying, she should ask the vendor which classical benchmarks were used, what the training cutoff is, and how performance compares before and after it.
 
 \begin{callout}
 \textbf{What Failed: forecasting home prices at scale.} In 2018 Zillow began buying homes through Zillow Offers, relying on its price models to decide what to pay. In November 2021 it closed the business, wrote down its home inventory by \$304.4 million and cut about a quarter of its workforce, citing unpredictable home prices, capacity\index{capacity} constraints and other operational problems. A forecast that is accurate on average can still fail when acted on at scale, in a market that turns, against sellers who know more about the particular house.
