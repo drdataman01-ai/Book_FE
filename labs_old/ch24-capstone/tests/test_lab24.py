@@ -1,8 +1,7 @@
 """Tests for Lab 24. Run with:  python tests/test_lab24.py   (or: pytest tests/)
 
 Runs offline: the analytic power formulas against simulation, the R-squared sample size, multiple-testing
-thresholds, Bayesianized p-values against Harvey's example, the specification grid, the forking-paths experiment's
-false-positive rates, the pre-registration hash, and the full lab on simulated data.
+thresholds, Bayesianized p-values against Harvey's example, the specification grid, the specification-curve shuffle test and the replication power, the pre-registration hash, and the full lab on simulated data.
 """
 
 from __future__ import annotations
@@ -16,9 +15,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fintest.design import (months_for_r2, multiple_testing_threshold, noise_grid_experiment,  # noqa: E402
+from fintest.design import (months_for_r2, multiple_testing_threshold,  # noqa: E402
                             posterior_null, power_for_sharpe, preregistration, simulated_power, specification_grid,
-                            verify_preregistration, years_for_sharpe)
+                            specification_null, verify_preregistration, years_for_sharpe)
 
 
 def test_power_formulas():
@@ -45,10 +44,27 @@ def test_specification_grid():
     assert len(g) == 6 and list(g["estimate"]) == sorted(g["estimate"])
 
 
-def test_forking_paths():
-    n = noise_grid_experiment(n_months=240, n_assets=40, n_trials=60, seed=1)
-    assert n["pre_specified_rate"] < 0.15
-    assert n["any_spec_rate"] > n["pre_specified_rate"] + 0.1
+def test_specification_null():
+    """The within-year shuffle keeps each year's months and removes a true seasonal effect."""
+    import lab24
+
+    data = lab24.simulated_factors(seed=3)
+    n = specification_null(lab24.halloween_builder, lab24.GRID, data, n_perm=30, seed=1)
+    assert n["n_specs"] == 36 and n["n_sig_real"] >= 10
+    assert n["p_n_sig"] < 0.1 and np.median(n["n_sig_null"]) < 6
+    # With no seasonal effect, the real curve should look like the shuffles.
+    flat = data.copy()
+    flat["Mkt-RF"] = 0.005 + 0.05 * np.random.default_rng(4).standard_normal(len(flat))
+    n0 = specification_null(lab24.halloween_builder, lab24.GRID, flat, n_perm=30, seed=2)
+    assert n0["p_median"] > 0.02
+
+
+def test_replication_power():
+    import lab24
+
+    b = lab24.part_b(0.4, 20)["replication"].set_index("published_sharpe")
+    assert abs(b.loc[0.4, "power_full_effect"] - power_for_sharpe(0.4, 20)) < 1e-12
+    assert (b["power_half_effect"] < b["power_full_effect"]).all()
 
 
 def test_preregistration_hash():
@@ -63,7 +79,7 @@ def test_full_lab_runs_on_simulated_data():
     import lab24
 
     with tempfile.TemporaryDirectory() as tmp:
-        s = lab24.main(["--source", "sim", "--noise-trials", "40", "--out", tmp])
+        s = lab24.main(["--source", "sim", "--n-perm", "20", "--out", tmp])
         assert len(list(Path(tmp).glob("fig24_*.png"))) == 5
         assert verify_preregistration((Path(tmp) / "preregistration.md").read_text())
         assert s["spec_n"] == 36

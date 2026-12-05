@@ -58,25 +58,12 @@ def test_crash_regression_recovers_known_beta():
     assert abs(reg["beta (all months)"]) < 0.3
 
 
-def test_tsmom_signal_is_lagged():
-    import lab04
-
-    d = lab04.simulated(n_months=240, seed=4)
-    r1 = lab04.part_d(d)["pnl"]
-    d2 = {k: (v.copy() if hasattr(v, "copy") else v) for k, v in d.items()}
-    last = d2["industries"].index[-1]
-    d2["industries"].loc[last] += 0.5  # a shock in the last month cannot change the positions held in it
-    r2 = lab04.part_d(d2)["pnl"]
-    pos_unchanged = np.allclose(r1.iloc[:-1], r2.iloc[:-1])
-    assert pos_unchanged
-
-
 def test_full_lab_runs_on_simulated_data():
     import lab04
 
     with tempfile.TemporaryDirectory() as tmp:
         s = lab04.main(["--source", "sim", "--out", tmp])
-        assert len(list(Path(tmp).glob("fig4_*.png"))) == 5
+        assert len(list(Path(tmp).glob("fig4_*.png"))) == 4
         rep = (Path(tmp) / "lab04_report.md").read_text()
         assert "Simulated data" in rep and "Questions to think about" in rep
         vs = pd.DataFrame(s["vol_scaled"])

@@ -23,10 +23,10 @@ The implications reach investors and researchers. An investor who times the mark
 
 The question of this chapter is: \textbf{will a predictor that is statistically significant in sample forecast the equity premium better than the historical mean out of sample, and well enough to be worth using?}
 
-The lab in Section~\ref{sec:09-lab} runs the horse race of Goyal and Welch (2008) on their free, updated predictor file, applies the sign restrictions of Campbell and Thompson (2008), and uses White's Reality Check to account for the number of predictors tried, in order to see whether any predictor beats the historical mean when it is used as an investor would have used it.
+The lab in Section~\ref{sec:09-lab} runs the horse race of Goyal and Welch (2008) on their free, updated predictor file, applies the sign restrictions of Campbell and Thompson (2008), and tests the defence of predictability made by Cochrane (2008), in order to see whether any predictor beats the historical mean when it is used as an investor would have used it, and what the dividend--price ratio must predict if it does not predict returns.
 
 
-In the lab you will follow Goyal and Welch's approach with updated data, evaluating 14 classic predictors walk-forward from 1965 to the present, and apply White's Reality Check to a universe of predictive rules.
+In the lab you will follow Goyal and Welch's approach with updated data, evaluating 14 classic predictors walk-forward from 1965 to the present, and then ask, as Cochrane (2008) did, whether the dividend--price ratio predicts returns or dividend growth.
 
 
 \section{Foundations}
@@ -245,15 +245,27 @@ The dividend-price ratio exhibited strong in-sample predictive performance throu
 \section{Lab~\thechapter: Out-of-Sample Forecasts of the Equity Premium}
 \label{sec:09-lab}
 
-\textbf{What you will explore:} whether predictors that are significant in sample beat the historical mean out of sample. Parts~A and~B follow Goyal and Welch (2008), Part~C applies the remedies of Campbell and Thompson (2008) together with forecast combinations, Part~D extends Goyal and Welch's test past 2005, and Part~E applies the Reality Check of White (2000). The data are Goyal and Welch's updated dataset (\texttt{PredictorData.xlsx}), free from Amit Goyal's website, which contains 14 macro predictors: valuation ratios such as the dividend--price and \term{earnings--price ratios}; interest-rate variables such as the Treasury-bill rate and the \term{term spread}, the gap between long- and short-term government yields; the \term{default yield spread} between Baa and Aaa corporate bonds; and stock variance, \term{net equity expansion} and inflation. The code is in the repository folder \texttt{ch06-out-of-sample/}.
+\textbf{What you will explore:} whether predictors that are significant in sample beat the historical mean out of sample. Parts~A and~B follow Goyal and Welch (2008), Part~C applies the remedies of Campbell and Thompson (2008) together with forecast combinations, Part~D extends Goyal and Welch's test past 2005, and Part~E follows Cochrane (2008) and Stambaugh (1999). The data are Goyal and Welch's updated dataset (\texttt{PredictorData.xlsx}), free from Amit Goyal's website, which contains 14 macro predictors: valuation ratios such as the dividend--price and \term{earnings--price ratios}; interest-rate variables such as the Treasury-bill rate and the \term{term spread}, the gap between long- and short-term government yields; the \term{default yield spread} between Baa and Aaa corporate bonds; and stock variance, \term{net equity expansion} and inflation. The code is in the repository folder \texttt{ch06-out-of-sample/}.
 
 \begin{itemize}
   \item \textbf{Part A: In-sample regressions.} Univariate regressions for all 14 predictors, with the slope, White $t$-statistic and $R^2$.
   \item \textbf{Part B: Out-of-sample walk-forward.} Recursive forecasts starting in 1965, with $R^2_{\text{OS}}$, Clark--West and Diebold--Mariano statistics and cumulative squared error differences.
   \item \textbf{Part C: Remedies.} \term{Campbell--Thompson} sign restrictions, \term{forecast combinations} and certainty-equivalent return gains ($\Delta \text{CER}$).
   \item \textbf{Part D: Post-publication.} Predictive performance in the post-2005 sample.
-  \item \textbf{Part E: White's Reality Check.} The search bias in a simulated universe of technical trading rules.
+  \item \textbf{Part E: The dog that did not bark.} Annual regressions of returns, dividend growth and the dividend--price ratio itself on last year's dividend--price ratio, and a test under the null that returns cannot be predicted.
 \end{itemize}
+
+\textbf{Why Part E matters.} Goyal and Welch judge each predictor by its forecasts, one month at a time. Cochrane (2008) argued that this misses a constraint that ties the dividend--price ratio to the future. Write $dp_t$ for the log dividend--price ratio, $r_{t+1}$ for next year's log return and $\Delta d_{t+1}$ for next year's log dividend growth. A linear approximation of the definition of a return, due to Campbell and Shiller (1988), gives
+\begin{equation}
+  dp_t \approx r_{t+1} - \Delta d_{t+1} + \rho\, dp_{t+1},
+  \label{eq:09-cs-identity}
+\end{equation}
+where $\rho$ is a constant just below one. If each of the three quantities on the right is regressed on $dp_t$, with slopes $b_r$, $b_d$ and $\phi$, the slopes must satisfy
+\begin{equation}
+  b_r - b_d + \rho\phi \approx 1 .
+  \label{eq:09-cochrane}
+\end{equation}
+A high dividend--price ratio must therefore be followed by high returns, by low dividend growth, or by a dividend--price ratio that stays high forever. In the data, the dividend--price ratio barely predicts dividend growth, so $b_d$ is close to zero. If returns were truly unpredictable, $b_r$ would be zero and $b_d$ would have to be strongly negative. The lab simulates many histories of the same length in which returns cannot be predicted, keeping the persistence of the dividend--price ratio and the covariance of its shocks, and counts how often such a world produces a return slope as large as the observed one, and how often it produces a dividend-growth slope as close to zero as the observed one. The average return slope across these simulated histories also measures the bias described by Stambaugh (1999): because the dividend--price ratio is persistent and its shocks move against returns, the estimated slope is too large even when the true slope is zero. Cochrane found that the missing predictability of dividend growth is much harder to explain under the null than the presence of return predictability, which is why the argument is often summarized as the dog that did not bark. The annual data come from the same spreadsheet, using the December values of the S\&P~500 index and of dividends paid over the previous twelve months.
 
 When you have finished, compare what you saw with the published evidence summarized in Section~\ref{sec:09-verdict}.
 

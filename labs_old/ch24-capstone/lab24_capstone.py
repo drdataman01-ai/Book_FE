@@ -8,13 +8,15 @@ WHAT THE LAB DOES
           a one-command pipeline (freeze, data, replicate, extend, report),
           an append-only run log with data fingerprints, report and referee
           templates, tests, licence and citation files.
-  `demo`  creates a project for a worked example (momentum: winners minus
-          losers from the Kenneth R. French Data Library) and runs every
-          step, so you can see what a finished capstone looks like.
+  `demo`  creates a project for a worked example (the Halloween effect of
+          Bouman and Jacobsen 2002: the market is held long from November to
+          April and short from May to October, using the Kenneth R. French
+          Data Library) and runs every step, so you can see what a finished
+          capstone looks like.
 
 USAGE
   python lab24_capstone.py new --name size-effect-replication --title "Banz (1981) revisited"
-  python lab24_capstone.py demo                     # downloads French momentum portfolios
+  python lab24_capstone.py demo                     # downloads the French monthly market factor
   python lab24_capstone.py demo --source sim        # simulated data, tests the code only
   cd <project> && python run.py all
 """
@@ -104,10 +106,10 @@ ORIGINAL_EXAMPLE = {
 }
 
 CONFIG = {
-    "original_sample": ["1965-01", "1989-12"],
-    "post_publication_start": "1993-01",
+    "original_sample": ["1970-01", "1998-08"],
+    "post_publication_start": "2003-01",
     "cost_per_turnover_bp": [0, 25, 50],
-    "assumed_monthly_turnover": 0.8,
+    "assumed_monthly_turnover": 0.333,
     "tolerance": {"rel": 0.15, "abs": 0.0},
     "data_source": "french",
 }
@@ -119,24 +121,24 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from fintest.data import find_table, load_french_tables
+from fintest.data import load_french_factors
+
+WINTER = (11, 12, 1, 2, 3, 4)  # November to April
 
 
 def load(source: str = "french", path=None) -> pd.Series:
-    """Monthly winners-minus-losers return: top minus bottom decile of the French portfolios formed on prior
-    (12-2) returns, value-weighted. With source='sim', a simulated series (testing only)."""
+    """Monthly return of the Halloween strategy (Bouman and Jacobsen 2002): long the U.S. market in excess of
+    Treasury bills from November to April, short it from May to October. Its mean is half the gap between the
+    winter and summer average returns. With source='sim', a simulated series (testing only)."""
     if source == "sim":
         rng = np.random.default_rng(0)
         idx = pd.period_range("1927-01", periods=1188, freq="M")
-        x = 0.009 + 0.05 * rng.standard_t(4, len(idx)) / np.sqrt(2)
-        return pd.Series(x, index=idx, name="wml")
-    t = load_french_tables("mom_portfolios_10", path=path)
-    vw = find_table(t, "value", "weight")
-    cols = [c.strip() for c in vw.columns]
-    vw.columns = cols
-    hi = next(c for c in cols if c.lower().startswith("hi"))
-    lo = next(c for c in cols if c.lower().startswith("lo"))
-    return (vw[hi] - vw[lo]).dropna().rename("wml")
+        mkt = 0.003 + 0.008 * np.isin(idx.month, WINTER) + 0.05 * rng.standard_t(4, len(idx)) / np.sqrt(2)
+    else:
+        f = load_french_factors("ff3_monthly", path=path)
+        idx, mkt = f.index, f["Mkt-RF"].to_numpy()
+    sign = np.where(np.isin(idx.month, WINTER), 1.0, -1.0)
+    return pd.Series(mkt * sign, index=idx, name="halloween").dropna()
 '''
 
 ANALYSIS_PY = '''"""Analysis for the replication. Edit for your own claim; keep functions pure (data in, numbers out)."""
@@ -503,7 +505,7 @@ def main(argv=None):
     n.add_argument("--data", default="Describe each data source, its version and how to obtain it.")
     n.add_argument("--dir", default=".")
     n.add_argument("--overwrite", action="store_true")
-    d = sub.add_parser("demo", help="create and run the worked example (momentum)")
+    d = sub.add_parser("demo", help="create and run the worked example (the Halloween effect)")
     d.add_argument("--source", choices=["french", "sim"], default="french")
     d.add_argument("--dir", default=str(ROOT / "demo"))
     args = ap.parse_args(argv)
@@ -512,11 +514,10 @@ def main(argv=None):
         print(f"Created {p}. Next: edit preregistration_fields.json, original.json and config.json, then "
               f"`cd {p} && python run.py freeze`.")
         return p
-    p = new_project(Path(args.dir) / "momentum-replication", "Momentum: winners minus losers (worked example)",
-                    "Stocks with the highest returns over the past 12 months, skipping the most recent month, "
-                    "outperform those with the lowest returns over the following month.",
-                    "Capstone template", "Kenneth R. French Data Library, 10 Portfolios Formed on Prior (12-2) Return, "
-                    "value-weighted monthly returns.", overwrite=True)
+    p = new_project(Path(args.dir) / "halloween-replication", "The Halloween effect: Sell in May (worked example)",
+                    "The U.S. stock market earns a higher return from November to April than from May to October.",
+                    "Capstone template", "Kenneth R. French Data Library, Fama/French 3 Factors, monthly Mkt-RF.",
+                    overwrite=True)
     cmd = [sys.executable, str(p / "run.py"), "all", "--source", args.source]
     subprocess.run(cmd, check=True, cwd=p)
     print(f"Demo project in {p}; open report/report.md.")

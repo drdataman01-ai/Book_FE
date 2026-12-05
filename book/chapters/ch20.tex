@@ -42,9 +42,6 @@ The question of this chapter is: \textbf{do machine-learning models find return 
 This chapter explains the essentials of regularized regression, random forests, gradient boosting and neural networks. Readers who want a fuller, step-by-step introduction to these methods, with code, can consult the chapters on supervised learning and regularization in Kuo (2024a). The lab in Section~\ref{sec:20-lab} repeats the horse race of Gu, Kelly and Xiu (2020) on 149 free portfolios from the Kenneth R. French Data Library, with the Goyal--Welch predictors of Chapter~\ref{ch:06}. It checks whether machine learning beats linear models out of sample, and whether the gain survives trading costs.
 
 
-In the lab you will run a horse race between linear models, an \term{elastic net}, gradient-boosted trees and a neural network on a panel of 149 portfolios, using only information available at each date. You will then test whether any gain survives among large portfolios, in later years and after trading costs. Finally, you will test whether the ``virtue of complexity\index{virtue of complexity}'' holds when very large models are used to time the stock market.
-
-
 \section{Foundations}
 \label{sec:20-foundations}
 
@@ -64,7 +61,7 @@ A \textbf{cross-sectional}\index{regression!cross-sectional|textbf} question loo
 \end{equation}
 The slope $\mathbf{c}_t$ measures how much return each characteristic was associated with in that month. Fama and French (1992) used this design to show that size and book-to-market, not beta, explained the differences in average returns across U.S. stocks. A single month's slopes are very noisy. The regression is therefore run every month, and the slopes are averaged over time. This is the Fama--MacBeth\index{regression!Fama--MacBeth} procedure of Section~\ref{sec:04-factors}, applied to characteristics rather than betas.
 
-The most common cross-sectional tool, however, is not a regression but a \textbf{portfolio sort}\index{portfolio sort|textbf}. Each month, stocks are ranked on a characteristic and divided into groups, often ten groups called \term{deciles}. The average return of each group is recorded over the following month. If the characteristic predicts returns, average returns rise or fall steadily from the bottom decile to the top. A \textbf{long--short portfolio}\index{long--short portfolio} that buys the top decile and sells the bottom one then earns the difference. The SMB and HML factors of Equation~\eqref{eq:04-ff3} are built in exactly this way. Sorts are easy to understand and do not assume a straight-line relationship. But they handle only one or two characteristics at a time, whereas regressions and the machine-learning models of this chapter can handle many at once.
+The most common cross-sectional tool, however, is the \textbf{portfolio sort}\index{portfolio sort|textbf} of Chapter~\ref{ch:03}, which ranks stocks on a characteristic each month, groups them into deciles and buys the top decile while selling the bottom one. Sorts do not assume a straight-line relationship, but they handle only one or two characteristics at a time, whereas regressions and the machine-learning models of this chapter can handle many at once.
 
 The two kinds of question differ sharply in how much data they offer. A century of monthly data gives about 1,200 observations for the market's time series. A single month of U.S. stocks gives several thousand observations for the cross-section, and every month adds a new set. This is why most of the machine-learning evidence concerns cross-sectional questions. It is also why this chapter, unlike Chapter~\ref{ch:06}, is mainly about the cross-section. Gu, Kelly and Xiu\index{Gu, Kelly and Xiu (2020)} (2020), the study at the center of the chapter, asked which stocks would do better than others. They judged their models by long--short portfolios built from decile sorts on the models' forecasts.
 
@@ -107,43 +104,7 @@ An overfit model looks best on the very data it was fitted to, so the training e
 
 Using every available predictor does not necessarily produce better forecasts, as the previous subsection showed. The reason lies in the bias--variance trade-off, which describes the two different ways a forecast can go wrong.
 
-Archery helps explain the two kinds of error (Figure~\ref{fig:20-targets}). Imagine that the same model is estimated many times, each time on a different sample of training data, and that each estimate takes one shot at the target. \term{Bias}\index{bias (of an estimator)|textbf} is how far the average shot lands from the bullseye. A model that leaves out a real effect is biased: however many samples it sees, it misses in the same direction. \term{Variance}\index{variance|textbf} is how widely the shots are scattered around their own average. A model with many parameters has high variance, because each new sample moves its estimates, and its forecasts, a long way.
-
-\begin{figure}[htbp]
-  \centering
-  \scalebox{0.9}{%
-\begin{tikzpicture}[
-    target/.style={draw=fenavy!35, line width=0.5pt},
-    shot/.style={fill=fenavy, draw=white, line width=0.3pt},
-    lab/.style={font=\small, anchor=north, align=center},
-  ]
-    % One target, drawn at (\tgX,\tgY), with shots offset by (\tgDX,\tgDY) and spread \tgS
-    \newcommand{\fetarget}[5]{%
-      \begin{scope}[shift={(#1,#2)}]
-        \foreach \tgR in {1.0,0.75,0.5,0.25} {\draw[target] (0,0) circle (\tgR);}
-        \fill[fenavy!20] (0,0) circle (0.25);
-        \foreach \tgA/\tgB in {0.2/0.5,-0.6/0.3,0.5/-0.4,-0.3/-0.6,0.7/0.1,-0.1/0.8,-0.8/-0.2,0.3/-0.9} {
-          \fill[shot] ({#3 + #5*\tgA},{#4 + #5*\tgB}) circle (0.06);
-        }
-      \end{scope}}
-    \fetarget{0}{0}{0}{0}{0.18}
-    \fetarget{3}{0}{0}{0}{0.75}
-    \fetarget{0}{-2.9}{0.5}{0.45}{0.18}
-    \fetarget{3}{-2.9}{0.5}{0.45}{0.6}
-
-    \node[font=\small\bfseries] at (0,1.35) {low variance};
-    \node[font=\small\bfseries] at (3,1.35) {high variance};
-    \node[font=\small\bfseries, rotate=90] at (-1.45,0) {low bias};
-    \node[font=\small\bfseries, rotate=90] at (-1.45,-2.9) {high bias};
-  \end{tikzpicture}%
-}
-  \caption{Bias and variance. Each dot is a forecast from the same model
-    estimated on a different training sample, and the bullseye is the truth.
-    Bias is how far the dots' average lies from the bullseye; variance is how
-    widely the dots are scattered. The best model has both low (top left), but
-    reducing one usually raises the other.}
-  \label{fig:20-targets}
-\end{figure}
+Imagine that the same model is estimated many times, each time on a different sample of training data. \term{Bias}\index{bias (of an estimator)|textbf} is how far the average of the resulting forecasts lies from the truth; a model that leaves out a real effect misses in the same direction however many samples it sees. \term{Variance}\index{variance|textbf} is how widely the forecasts scatter around their own average; a model with many parameters has high variance, because each new sample moves its estimates a long way.
 
 A forecast's expected squared error can be split into three parts:
 \begin{equation}
@@ -421,33 +382,8 @@ The main hyperparameters are the number of trees, their maximum depth, the minim
 
 \term{Boosting}\index{boosting|textbf} combines trees in the opposite way to a random forest. Instead of growing many deep trees side by side, it grows small trees one after another, and each new tree is fitted to the errors that the trees before it left (Freund and Schapire 1997; Friedman 2001). The individual trees are deliberately weak, often only one or two questions deep, and are called \term{weak learners}. The power of boosting lies not in any one tree but in the long sequence of small corrections.
 
-An artillery crew finding its range is a good picture. The first shot misses. The crew measures by how much and in which direction, and adjusts its aim. The next shot misses by less, the crew adjusts again, and after many shots the aim is accurate. In \term{gradient boosting}\index{gradient boosting|textbf}, the first ``shot'' is a simple forecast such as the average return, the miss is the set of forecast errors, and each adjustment is a small tree fitted to those errors (Figure~\ref{fig:20-boosting}).
+An artillery crew finding its range is a good picture. The first shot misses. The crew measures by how much and in which direction, and adjusts its aim. The next shot misses by less, the crew adjusts again, and after many shots the aim is accurate. In \term{gradient boosting}\index{gradient boosting|textbf}, the first ``shot'' is a simple forecast such as the average return, the miss is the set of forecast errors, and each adjustment is a small tree fitted to those errors. The final forecast is the sum of many small corrections.
 
-\begin{figure}[htbp]
-  \centering
-  \scalebox{0.9}{%
-\begin{tikzpicture}[
-    box/.style={draw=fenavy, fill=fenavy!10, rounded corners=2pt, font=\small,
-                minimum width=1.9cm, minimum height=0.6cm, align=center},
-    resbox/.style={draw=fenavy, fill=fenavy, text=white, rounded corners=2pt,
-                font=\small, minimum width=1.9cm, minimum height=0.6cm, align=center},
-    arr/.style={-stealth, thin, fenavy!80},
-  ]
-    \node[box] (b0) at (0,0)    {start:\\average return};
-    \node[box] (b1) at (3.0,0)  {tree 1\\fits the errors};
-    \node[box] (b2) at (6.0,0)  {tree 2\\fits what remains};
-    \node[resbox] (b3) at (9.4,0) {forecast:\\sum of small steps};
-    \draw[arr] (b0) -- (b1);
-    \draw[arr] (b1) -- (b2);
-    \draw[arr] (b2) -- node[above=1pt, font=\scriptsize] {$\cdots$} (b3);
-  \end{tikzpicture}%
-}
-  \caption{Gradient boosting. The forecast starts from the average return. Each
-    small tree is fitted to the errors left by the forecast so far, and only a
-    fraction of it, set by the learning rate, is added. The final forecast is
-    the sum of many small corrections.}
-  \label{fig:20-boosting}
-\end{figure}
 
 \subsection{The learning rate}
 
@@ -470,40 +406,8 @@ Suppose we want the value of $x$ that minimizes the loss $L(x) = x^2 - x - 2$. C
 \end{equation}
 where $\eta$ is the \textbf{learning rate}\index{learning rate}, the size of each step. The minus sign is what makes the step go downhill. Where the slope is positive, the loss rises with $x$, so the step reduces $x$; where the slope is negative, the step increases it.
 
-Start from $x_0 = 3$ with $\eta = 0.25$. The slope there is 5, so the first step moves to $3 - 0.25 \times 5 = 1.75$. The next steps move to 1.125, 0.8125 and 0.656, each halving the distance to the minimum (Figure~\ref{fig:20-gd}). The learning rate matters. With $\eta = 1$, the first step overshoots to $-2$, the second jumps back to 3, and the search never settles. Too large a step overshoots, and too small a step takes a long time to arrive.
+Start from $x_0 = 3$ with $\eta = 0.25$. The slope there is 5, so the first step moves to $3 - 0.25 \times 5 = 1.75$. The next steps move to 1.125, 0.8125 and 0.656, each halving the distance to the minimum. The learning rate matters. With $\eta = 1$, the first step overshoots to $-2$, the second jumps back to 3, and the search never settles. Too large a step overshoots, and too small a step takes a long time to arrive.
 
-\begin{figure}[htbp]
-  \centering
-  \scalebox{0.9}{%
-\begin{tikzpicture}
-  \begin{axis}[
-    width=0.7\linewidth, height=0.42\linewidth,
-    axis lines=left,
-    axis line style={-stealth, thin},
-    xmin=-1.2, xmax=3.6, ymin=-2.6, ymax=4.8,
-    xlabel={$x$}, ylabel={Loss $L(x)$},
-    xtick={-1,0,1,2,3}, ytick={-2,0,2,4},
-    tick label style={font=\scriptsize},
-    samples=100, clip=false,
-  ]
-    \addplot[fegray, thick, domain=-1.1:3.4] {x^2 - x - 2};
-    % Gradient-descent steps from x0 = 3 with learning rate 0.25
-    \addplot[fenavy, thick, -stealth, mark=*, mark size=1.6pt,
-             mark options={fill=fenavy}]
-      coordinates {(3,4) (1.75,-0.6875) (1.125,-1.859) (0.8125,-2.152) (0.65625,-2.226)};
-    \node[fenavy, anchor=west, font=\scriptsize] at (axis cs:3.05,4)  {start, $x_0 = 3$};
-    \node[fenavy, anchor=west, font=\scriptsize] at (axis cs:1.8,-0.69) {step 1};
-    \node[fenavy, anchor=west, font=\scriptsize] at (axis cs:1.17,-1.86) {step 2};
-    \draw[gray, densely dashed, thin] (axis cs:0.5,-2.6) -- (axis cs:0.5,-2.25);
-  \end{axis}
-  \end{tikzpicture}%
-}
-  \caption{Gradient descent on the loss $L(x) = x^2 - x - 2$. Starting from
-    $x_0 = 3$ with a learning rate of 0.25, each step moves downhill by a
-    quarter of the slope, and the search closes in on the minimum at
-    $x = 0.5$.}
-  \label{fig:20-gd}
-\end{figure}
 
 Gradient boosting applies the same idea, with one twist. Instead of stepping a single number $x$ downhill, it steps the forecasts themselves. With squared-error loss, the direction in which the loss falls fastest is simply the set of current forecast errors. Fitting a tree to the errors is therefore the same as taking a step downhill. The boosting learning rate plays exactly the role of $\eta$: it sets how big each step is. The same trade-off applies. Large steps reach a good fit quickly but risk overshooting into the noise, while small steps are slower but safer.
 
@@ -548,16 +452,7 @@ Estimation (least squares, maximum likelihood) & Training (gradient descent) \\
 \end{longtable}
 \endgroup
 
-\subsection{Logistic regression is a network too}
-
-Suppose the target is not a return but a yes-or-no outcome, such as whether a borrower defaults. Logistic regression\index{regression!logistic} computes the same weighted sum, $a = \alpha + \beta^{\top}x$, and then passes it through the \term{sigmoid}\index{neural network!sigmoid} (logistic) function,
-\begin{equation}
-  \sigma(a) = \frac{1}{1 + e^{-a}},
-  \label{eq:20-sigmoid}
-\end{equation}
-which turns any number into a probability between 0 and 1. In a network, a function applied to a neuron's weighted sum is called an \term{activation function}\index{neural network!activation|textbf}.
-
-So a network with no hidden layer and a sigmoid output is exactly a logistic regression, and a network with no activation at all is exactly a linear regression. Nothing new has happened yet; only the names have changed.
+If the target is a yes-or-no outcome, such as whether a borrower defaults, logistic regression passes the same weighted sum through the \term{sigmoid}\index{neural network!sigmoid} function $\sigma(a) = 1/(1 + e^{-a})$, which turns any number into a probability. In a network, a function applied to a neuron's weighted sum is called an \term{activation function}\index{neural network!activation|textbf}, so a network with no hidden layer and a sigmoid output is exactly a logistic regression. Only the names have changed so far.
 
 \begin{figure}[htbp]
   \centering
@@ -695,38 +590,8 @@ Because the two statistics use different benchmarks, they cannot be compared dir
 \section{Where machine learning works in finance}
 \label{sec:20-applications}
 
-Return prediction is the most publicized use of machine learning in finance, but it is far from the only one, and it is among the hardest. Before turning to the question, it helps to see where the methods succeed and where they struggle, because the contrast explains why return prediction is such a demanding test. Table~\ref{tab:20-applications} lists the main applications and where this book treats them.
+Return prediction is the most publicized use of machine learning in finance, but it is far from the only one, and it is among the hardest. The same methods forecast volatility (Chapters~\ref{ch:07} and~\ref{ch:23}), bond and currency premia, credit defaults and fraud, and they help build portfolios (Chapter~\ref{ch:09}). Before turning to the question, it helps to see where the methods succeed and where they struggle, because the contrast explains why return prediction is such a demanding test.
 
-\begingroup
-\small
-\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{\dimexpr 0.95\linewidth-0.21\linewidth-0.25\linewidth-4\tabcolsep\relax}@{}}
-\caption{Applications of machine learning in finance.}
-\label{tab:20-applications} \\
-\toprule
-Application & Target & Typical methods and where the book treats it \\
-\midrule
-\endfirsthead
-\multicolumn{3}{@{}l}{\emph{(continued)}} \\
-\toprule
-Application & Target & Typical methods and where the book treats it \\
-\midrule
-\endhead
-\midrule
-\multicolumn{3}{r@{}}{\emph{(continued on the next page)}} \\
-\endfoot
-\bottomrule
-\endlastfoot
-Cross-section of stock returns & next month's return relative to other stocks & penalized regression, boosted trees, neural networks; this chapter \\*
-Asset pricing models & factors and stocks' exposures to them & principal components, IPCA, autoencoders; this section \\
-Bond and currency premia & excess returns on bonds or currencies & penalized regression and neural networks on yields and macroeconomic data; Chapters~\ref{ch:12} and~\ref{ch:11} \\
-Volatility and risk & next period's realized volatility or tail loss & tree ensembles and networks against HAR and GARCH; Chapters~\ref{ch:07} and~\ref{ch:08} \\
-Credit risk & whether a borrower defaults & gradient boosting, random forests \\
-Fraud and anomaly detection & whether a transaction or trade is unusual & isolation forests, autoencoders (often unsupervised); Kuo (2024a) \\
-Text and news & sentiment, or the return after a news item & dictionaries, embeddings, language models \\*
-Portfolio construction & portfolio weights directly & shrinkage, hierarchical clustering; Chapter~\ref{ch:09} \\
-\end{longtable}
-\endgroup
 
 \subsection{Why success varies}
 
@@ -969,58 +834,21 @@ Fourth, she should expect decay. Published signals lose power after publication 
 \begin{keyterms}
 \footnotesize
 \begin{description}[leftmargin=0pt, itemsep=0pt, parsep=0pt, topsep=0pt, font=\normalfont\bfseries\color{FEMaroon}]
-  \item[Activation function.] An activation function is the transformation applied to a neuron's weighted sum, and it is what lets a network capture curves.
-  \item[Autoencoder.] An autoencoder is a neural network that compresses many inputs, such as many returns, into a few factors and then rebuilds them.
-  \item[Backpropagation.] Backpropagation computes how the loss changes with every weight in a network by an efficient use of the chain rule.
-  \item[Bagging.] Bagging, short for bootstrap aggregating, averages many trees, each grown on a different bootstrap sample of the training data.
-  \item[Bias (of an estimator).] Bias is how far an estimate lands from the true value on average, across many samples.
   \item[Bias--variance trade-off.] The bias--variance trade-off is that a more complex model has less bias but more variance, so the best forecasts come from a model of intermediate complexity.
-  \item[Boosting.] Boosting builds a forecast from many small trees grown one after another, each correcting the errors left by the trees before it.
-  \item[Bootstrap sample.] A bootstrap sample draws as many observations as the training data at random with replacement, so some observations appear more than once and others not at all.
-  \item[Credit scoring.] Credit scoring uses data about borrowers to predict whether they will repay a loan.
-  \item[Cross-section.] The cross-section is the set of different stocks at one point in time, so cross-sectional prediction asks which stocks will do better than others.
-  \item[Deciles.] Deciles are the ten equal-sized groups into which stocks are sorted by a characteristic.
-  \item[Depth (of a tree).] A tree's depth is the number of questions it asks in sequence before reaching a forecast.
   \item[Double descent.] Double descent is the pattern in which test error rises as a model approaches the point where it fits the training data exactly and then falls again as the model grows larger.
-  \item[Early stopping.] Early stopping ends training when the error on the validation data stops falling.
   \item[Elastic net.] The elastic net is a penalized regression that combines the L1 and L2 penalties.
-  \item[Ensemble.] An ensemble combines the forecasts of many models, usually trees, into one.
-  \item[Epoch.] An epoch is one pass through all the training data.
   \item[Feature importance.] Feature importance measures how much a model's accuracy depends on each of its inputs.
   \item[Features and target.] Features are the inputs a model uses to make a forecast, and the target is the outcome it forecasts.
   \item[Gradient boosting.] Gradient boosting starts from a simple forecast and repeatedly adds a small tree fitted to the remaining errors.
-  \item[Gradient descent.] Gradient descent finds the minimum of a loss function by taking repeated small steps downhill.
-  \item[Hidden layers.] Hidden layers are the layers of neurons between a network's inputs and its output.
   \item[Hyperparameters.] Hyperparameters are settings chosen before a model is fitted, such as the strength of a penalty or the depth of a tree, usually by testing them on validation data.
-  \item[Instrumented principal components (IPCA).] IPCA builds a few factors whose loadings depend on stock characteristics, keeping the structure of a factor model while letting the data choose the factors.
-  \item[Interaction.] An interaction is present when the effect of one characteristic depends on the value of another.
-  \item[Interpolation threshold.] The interpolation threshold is the model size at which the number of parameters equals the number of observations, so the model fits the training data exactly.
-  \item[Irreducible error.] The irreducible error is the part of a return that is pure noise, which no model can predict.
-  \item[Kitchen-sink regression.] A kitchen-sink regression uses every available predictor at once, so it fits the training data best but usually forecasts badly.
   \item[L1 penalty (lasso).] The L1 penalty, used by the lasso, adds the sum of absolute slopes to the fitting error, which sets some slopes exactly to zero.
   \item[L2 penalty (ridge).] The L2 penalty, used by ridge regression, adds the sum of squared slopes to the fitting error, which shrinks every slope toward zero.
-  \item[Learning rate.] The learning rate is the small weight given to each new step, so a model moves only part of the way toward correcting each error.
   \item[Machine learning.] Machine learning is a set of methods in which a computer learns patterns from data, rather than being given a model in advance.
-  \item[Market timing.] Market timing means moving money into or out of the market according to a forecast of its next return.
-  \item[Model complexity.] Model complexity is roughly the number of parameters a model estimates.
   \item[Neural network.] A neural network passes its inputs through layers of simple units, each of which adds up weighted inputs and transforms the sum.
-  \item[Neuron.] A neuron is a unit of a neural network that adds up its weighted inputs plus a constant and passes the sum through an activation function.
-  \item[Panel data.] Panel data are many assets observed over many periods.
-  \item[Partial least squares.] Partial least squares builds combinations of the predictors according to how strongly they relate to the return, and then regresses on a few of them.
-  \item[Principal components regression.] Principal components regression first finds the combinations of predictors that capture most of their variation and then regresses returns on a few of them.
   \item[Random forest.] A random forest averages many trees, each grown on a bootstrap sample and allowed to choose each split from only a random subset of the inputs.
   \item[Random Fourier features.] Random Fourier features are many random nonlinear transformations of the original predictors, used to build very large models.
-  \item[Rectified linear unit (ReLU).] The rectified linear unit, $\max(0, a)$, returns its input when it is positive and zero otherwise.
   \item[Regression tree.] A regression tree forecasts a number by asking a sequence of yes-or-no questions about the inputs.
-  \item[Root, internal nodes and leaves.] A tree starts at its root, splits the data at each internal node, and gives its forecast at the leaves, where no further splits are made.
-  \item[Sigmoid.] The sigmoid, or logistic, function turns any number into a value between 0 and 1.
-  \item[Stochastic gradient descent.] Stochastic gradient descent takes each downhill step using a small random batch of the training data rather than all of it.
   \item[Supervised learning.] In supervised learning a model learns from examples whose outcomes are known.
-  \item[Underfitting.] Underfitting means using a model too simple to capture the real effects in the data.
-  \item[Variance (of a model).] A model's variance is how widely its estimates scatter from one training sample to the next.
   \item[Virtue of complexity.] The virtue of complexity is the idea that very large models can predict returns better than small ones.
-  \item[Volatility-timed momentum.] Volatility-timed momentum is a strategy whose position is a weighted average of recent returns, scaled down when volatility is high.
-  \item[Weak learners.] Weak learners are very simple models, such as trees only one or two questions deep, that boosting combines.
-  \item[Weights (of a network).] A network's weights play the role of regression coefficients, multiplying the inputs to each neuron.
 \end{description}
 \end{keyterms}

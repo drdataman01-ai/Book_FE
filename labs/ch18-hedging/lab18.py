@@ -170,10 +170,7 @@ def part_b(res: dict) -> dict:
     c = np.polyfit(x, y, 1)
     resid = y - np.polyval(c, x)
     r2 = 1 - resid.var() / y.var()
-    vgap = (m["sigma"] ** 2 - m["realized"] ** 2).to_numpy()
-    r2_gap = np.corrcoef(vgap, y)[0, 1] ** 2
-    return {"slope": float(c[0]), "intercept": float(c[1]), "r2": float(r2), "r2_variance_gap": float(r2_gap),
-            "share_months_realized_below_implied": float((m["realized"] < m["sigma"]).mean()),
+    return {"slope": float(c[0]), "intercept": float(c[1]), "r2": float(r2),
             "corr_pnl_with_max_day": float(np.corrcoef(m["max_abs_day"], y)[0, 1])}
 
 
@@ -261,8 +258,7 @@ def fig_gamma(res, b, out, sim):
     ax.set_ylabel("Actual hedged P&L")
     ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     plots.titles(fig, "Lab Figure 18.3  Hedging P&L is a bet on realized versus implied variance",
-                 _sub(sim, f"R² = {b['r2']:.2f} · realized volatility below implied in "
-                           f"{b['share_months_realized_below_implied']:.0%} of months"))
+                 _sub(sim, f"R² = {b['r2']:.2f} · the size of the variance risk premium itself is measured in Lab 19"))
     plots.finish(fig, out / "fig18_3_gamma.png")
     plt.close(fig)
 
@@ -336,8 +332,7 @@ def write_report(out, res, a, b, c, d4, sim):
            "## Part B: Where the error comes from", "",
            f"- Regression of actual daily-hedged P&L on the gamma–theta approximation: slope {b['slope']:.2f}, R² "
            f"{b['r2']:.2f}.",
-           f"- R² on the gap between implied and realized variance alone: {b['r2_variance_gap']:.2f}.",
-           f"- Realized volatility was below implied in {b['share_months_realized_below_implied']:.0%} of months.",
+           "- The gap between implied and realized variance, the variance risk premium, is measured in Lab 19.",
            f"- Correlation of P&L with the month's largest absolute daily move: {b['corr_pnl_with_max_day']:+.2f}.", "",
            "![Lab Figure 18.3](fig18_3_gamma.png)", "", "## Part C: Hedging frequency and costs", "",
            _md(c.rename(columns={"cost_bp": "Cost (bp)", "hedging": "Hedging", "mean": "Mean", "sd": "Std. dev.",

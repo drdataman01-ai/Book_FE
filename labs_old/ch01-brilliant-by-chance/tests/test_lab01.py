@@ -121,6 +121,29 @@ def test_positions_have_no_look_ahead():
     assert np.array_equal(pos, random_positions(240, 50, np.random.default_rng(0)))
 
 
+def test_search_corrections():
+    """The deflated Sharpe ratio falls as trials are counted, and PBO is near one half for zero-skill strategies."""
+    from lab01 import part_b, part_c
+
+    mkt = simulated_market(seed=5).rename(columns={"Mkt-RF": "mkt_rf", "RF": "rf"})
+    b = part_b(mkt, 400, None, 3)
+    c = part_c(b, mkt, n_blocks=10)
+    p = c["dsr_table"]["probability_skill"].to_numpy()
+    assert p[0] >= p[1] >= p[2]
+    assert 0.2 < c["pbo"] < 0.8
+    assert 1 <= c["effective_trials"] <= 400
+
+
+def test_cscv_detects_real_skill():
+    """A strategy with a genuine edge should be chosen and keep its rank: PBO near zero."""
+    from fintest.multiple import cscv_pbo
+
+    rng = np.random.default_rng(0)
+    R = 0.04 * rng.standard_normal((480, 50))
+    R[:, 0] += 0.03
+    assert cscv_pbo(R, n_blocks=8)["pbo"] < 0.05
+
+
 def test_full_lab_runs_on_simulated_data():
     import lab01
 

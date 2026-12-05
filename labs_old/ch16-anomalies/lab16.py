@@ -16,13 +16,15 @@ WHAT THE LAB DOES
           if you supply it.
   Part D  Bayesian shrinkage: how much of each in-sample mean to believe,
           and how well the shrunk estimates predict post-publication returns.
-  Part E  Known truth: a simulated literature in which only significant
-          results get published. How much "decay" does selection alone create?
+  Part E  Is the decay a U.S. effect? Post-publication returns of the same
+          factors in the United States and in other markets (Jacobs and
+          Mueller 2020), using the JKP global factor data.
 
 DATA
   Open Source Asset Pricing (Chen and Zimmermann 2022): long-short portfolio
   returns (wide, e.g. PredictorLSretWide.csv, or long format) and
-  SignalDoc.csv. See README.
+  SignalDoc.csv. Part E: JKP factor returns (https://jkpfactors.com) for the
+  United States and for other markets. See README.
 
 USAGE
   python lab16.py --returns data/PredictorLSretWide.csv --signal-doc data/SignalDoc.csv
@@ -41,12 +43,17 @@ import pandas as pd
 
 from fintest import plots
 from fintest.anomalies import (
+    JKP_PUB_YEARS,
     empirical_bayes,
     mclean_pontiff,
+    post_publication_change,
+    read_jkp_factors,
     read_ls_returns,
+    read_pub_years,
     read_signal_doc,
     signal_periods,
     simulated_anomalies,
+    simulated_global,
 )
 from fintest.data import DataUnavailable
 from fintest.multiple import benjamini_hochberg, one_sided_pvalues
@@ -110,16 +117,33 @@ def part_d(stats: pd.DataFrame) -> dict:
             "avg_shrink": float(s["shrink"].mean()), "rmse_raw": err_raw, "rmse_shrunk": err_eb}
 
 
-def part_e(seed: int = 0, n_signals: int = 200) -> pd.DataFrame:
+def part_e(us: pd.DataFrame | None, intl: pd.DataFrame | None, pub_years: dict) -> dict | None:
+    """Post-publication change in the United States and elsewhere, for the same factors (Jacobs and Mueller 2020).
+
+    If publication brought arbitrage capital into the factors, returns should fall after publication in the
+    market studied, the United States, and less where the papers' findings were not tested. The U.S. regression is
+    also run on the months that the international data cover, so that the two compare the same years.
+    """
+    if us is None or intl is None:
+        return None
+    common = sorted(set(us["name"]) & set(intl["name"]) & set(pub_years))
+    us, intl = us[us["name"].isin(common)], intl[intl["name"].isin(common)]
+    first_intl = intl["date"].min()
     rows = []
-    for decay in (0.0, 0.3):
-        ret, doc, truth = simulated_anomalies(n_signals=n_signals, post_pub_decay=decay, seed=seed)
-        st = signal_periods(ret, doc)
-        mp = mclean_pontiff(ret, doc, st)
-        rows.append({"true_post_publication_decay": decay, "measured_post_sample_change": mp["coef"]["post_sample"],
-                     "measured_post_pub_change": mp["coef"]["post_pub"], "share_published_false": float((truth == 0).mean()),
-                     "share_t_gt_3": float((st["t_in"] > 3).mean())})
-    return pd.DataFrame(rows)
+    res = {}
+    for label, panel in (("United States, full sample", us),
+                         ("United States, same months as international", us[us["date"] >= first_intl]),
+                         ("Other markets", intl)):
+        r = post_publication_change(panel, pub_years)
+        res[label] = r
+        if r.get("n_series", 0):
+            rows.append({"sample": label, "factors": r["n_factors"], "series": r["n_series"], "start": r["start"],
+                         "end": r["end"], "pre_mean_monthly": r["pre_mean"], "post_mean_monthly": r["post_mean"],
+                         "change_monthly": r["coef"], "t": r["t"], "proportional_change": r["proportional_change"]})
+        else:
+            rows.append({"sample": label, "factors": 0, "series": 0})
+    return {"table": pd.DataFrame(rows), "common_factors": common, "n_locations": int(intl["location"].nunique()),
+            "results": res}
 
 
 # ---------------------------------------------------------------------------
@@ -179,17 +203,27 @@ def fig_decay(b, e, out, sim):
     ax.set_title("Returns relative to the in-sample mean (data)", loc="left", fontsize=10, color=plots.INK)
     ax = axes[1]
     plots.style_axes(ax)
-    x = np.arange(len(e))
-    ax.bar(x - 0.18, e["measured_post_sample_change"], width=0.36, color=plots.AQUA, label="Post-sample")
-    ax.bar(x + 0.18, e["measured_post_pub_change"], width=0.36, color=plots.ORANGE, label="Post-publication")
-    ax.set_xticks(x, [f"true decay {v:.0%}" for v in e["true_post_publication_decay"]])
-    ax.axhline(0, color=plots.INK_3, linewidth=1)
-    plots.percent_axis(ax)
-    ax.legend(frameon=False, fontsize=8.5)
-    ax.set_title("Measured change when the truth is known (simulation)", loc="left", fontsize=10, color=plots.INK)
+    if e is None or e["table"]["series"].sum() == 0:
+        ax.text(0.5, 0.5, "Part E not run:\nno JKP factor files", ha="center", va="center", fontsize=10,
+                color=plots.INK_2, transform=ax.transAxes)
+        ax.set_xticks([])
+        ax.set_yticks([])
+    else:
+        t = e["table"]
+        labels = ["U.S., full", "U.S., same\nmonths", "Other\nmarkets"]
+        vals = t["proportional_change"].fillna(0).to_numpy()
+        ax.bar(range(len(t)), vals, color=[plots.BLUE, plots.AQUA, plots.ORANGE])
+        ax.set_ylim(min(vals.min(), 0) - 0.25, max(vals.max(), 0) + 0.25)
+        for i, (v, tt) in enumerate(zip(vals, t["t"].fillna(0))):
+            ax.text(i, v + (0.03 if v >= 0 else -0.03), f"{v:+.0%} (t {tt:+.1f})", ha="center",
+                    va="bottom" if v >= 0 else "top", fontsize=8.5, color=plots.INK)
+        ax.set_xticks(range(len(t)), labels)
+        ax.axhline(0, color=plots.INK_3, linewidth=1)
+        plots.percent_axis(ax)
+    ax.set_title("After publication: U.S. against other markets", loc="left", fontsize=10, color=plots.INK)
     plots.titles(fig, "Lab Figure 16.3  Decay after the sample ends and after publication",
-                 _sub(sim, "Left: pooled McLean–Pontiff regression · right: selection alone produces apparent decay "
-                           "even when nothing changes"))
+                 _sub(sim, "Left: pooled McLean–Pontiff regression · right: the same factors in the U.S. and elsewhere "
+                           "(Jacobs and Müller 2020)"))
     plots.finish(fig, out / "fig16_3_decay.png")
     plt.close(fig)
 
@@ -254,17 +288,27 @@ def write_report(out, a, b, c, d, e, sim, labels):
            f"{d['rmse_shrunk'] * 1200:.2f}% using shrunk ones.", "",
            "Caution: the prior here is estimated from the published signals themselves, which were selected for "
            "strong in-sample results. Shrinkage toward their average reduces noise but does not undo that selection; "
-           "Part E shows how large the selection effect can be.", "", "![Lab Figure 16.4](fig16_4_shrinkage.png)", ""]
-    md += ["## Part E: Known truth (simulation)", "",
-           "A simulated literature in which only signals with in-sample t > 2 are published:", "",
-           _md(e, {"true_post_publication_decay": _num(".0%"), "measured_post_sample_change": _num("+.0%"),
-                   "measured_post_pub_change": _num("+.0%"), "share_published_false": _num(".0%"),
-                   "share_t_gt_3": _num(".0%")}), "",
-           "Even with no true decay, published signals appear to decline out of sample: selection on significance "
-           "inflates in-sample means.", ""]
+           "the post-sample change in Part B shows how large the selection effect is.", "", "![Lab Figure 16.4](fig16_4_shrinkage.png)", ""]
+    md += ["## Part E: Is the decay a U.S. effect?", ""]
+    if e is None:
+        md += ["Not run: supply JKP factor returns with `--jkp-us` and `--jkp-intl` (see README).", ""]
+    else:
+        md += [f"{len(e['common_factors'])} factors with a known publication year are in both data sets; the "
+               f"international data cover {e['n_locations']} location(s). Pooled regression of monthly returns on a "
+               "post-publication indicator with a fixed effect for each factor and market, month-clustered t. "
+               "Only series with months both before and after publication identify the change.", "",
+               _md(e["table"], {"pre_mean_monthly": lambda v: "" if pd.isna(v) else f"{v * 1200:+.2f}% a year",
+                                "post_mean_monthly": lambda v: "" if pd.isna(v) else f"{v * 1200:+.2f}% a year",
+                                "change_monthly": lambda v: "" if pd.isna(v) else f"{v * 1200:+.2f}% a year",
+                                "t": _num("+.2f"), "proportional_change": _num("+.0%")}), "",
+               "Jacobs and Müller (2020) found a significant fall after publication in the United States and little or "
+               "none in 38 other markets, which points to arbitrage by U.S. investors who read the papers rather than "
+               "to data mining alone.", "",
+               "Factors used: " + ", ".join(e["common_factors"]), ""]
     md += ["## Questions to think about", "",
            "1. Under which standard (t > 1.96, t > 3, FDR, shrinkage) do most predictors survive? Under which do most fail?",
-           "2. How much of the post-publication decline is data mining (post-sample) and how much is something else?",
+           "2. How much of the post-publication decline is data mining (post-sample) and how much is something else? "
+           "Does Part E point to arbitrage in the U.S.?",
            "3. Which standard of evidence would you apply, and which methodological choices drive the answer?", ""]
     (out / "lab16_report.md").write_text("\n".join(md))
 
@@ -277,6 +321,11 @@ def parse_args(argv=None):
     ap.add_argument("--returns-alt", default=None, help="optional second construction of the same signals")
     ap.add_argument("--label", default="Original papers' construction")
     ap.add_argument("--label-alt", default="Alternative construction")
+    ap.add_argument("--jkp-us", default=None, help="Part E: JKP factor file for the United States")
+    ap.add_argument("--jkp-intl", nargs="+", default=None,
+                    help="Part E: one or more JKP factor files for other markets (a region such as world ex U.S., "
+                         "or several countries)")
+    ap.add_argument("--jkp-years", default=None, help="Part E: CSV of JKP factor names and publication years")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--out", default=str(ROOT / "report"))
     return ap.parse_args(argv)
@@ -289,11 +338,14 @@ def run(args) -> dict:
         if args.source == "sim":
             ret, doc, _ = simulated_anomalies(seed=0, post_pub_decay=0.3)
             ret_alt = None
+            jkp_us, jkp_intl = simulated_global(seed=args.seed)
             sim = True
         else:
             ret = read_ls_returns(ROOT / args.returns if not Path(args.returns).is_absolute() else args.returns)
             doc = read_signal_doc(ROOT / args.signal_doc if not Path(args.signal_doc).is_absolute() else args.signal_doc)
             ret_alt = read_ls_returns(args.returns_alt) if args.returns_alt else None
+            jkp_us = read_jkp_factors(args.jkp_us) if args.jkp_us else None
+            jkp_intl = read_jkp_factors(args.jkp_intl) if args.jkp_intl else None
             sim = False
     except DataUnavailable as err:
         raise SystemExit(str(err)) from None
@@ -302,24 +354,30 @@ def run(args) -> dict:
     b = part_b(ret, doc, stats)
     c = part_c(stats, signal_periods(ret_alt, doc) if ret_alt is not None else None, args.label, args.label_alt)
     d = part_d(stats)
-    e = part_e(args.seed)
+    pub_years = read_pub_years(args.jkp_years) if args.jkp_years else JKP_PUB_YEARS
+    e = part_e(jkp_us, jkp_intl, pub_years)
     fig_tstats(a, out, sim)
     fig_in_vs_post(b, out, sim)
     fig_decay(b, e, out, sim)
     fig_shrinkage(d, out, sim)
     stats.to_csv(out / "table_signals.csv")
     d["table"].to_csv(out / "table_shrinkage.csv")
-    e.to_csv(out / "table_simulation.csv", index=False)
+    if e is not None:
+        e["table"].to_csv(out / "table_us_vs_international.csv", index=False)
     write_report(out, a, b, c, d, e, sim, (args.label, args.label_alt))
     summary = {"simulated": sim, "n_signals": a["n"], "replication": a["table"].to_dict(orient="records"),
                "mclean_pontiff": b["mp"], "slope_post_on_in": b["slope_post_on_in"],
                "shrinkage": {k: d[k] for k in ("mu0", "tau", "share_p_gt_95", "avg_shrink", "rmse_raw", "rmse_shrunk")},
-               "simulation": e.to_dict(orient="records"),
+               "us_vs_international": None if e is None else e["table"].to_dict(orient="records"),
                "methodology": c.to_dict(orient="records") if c is not None else None}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     print(a["table"].to_string(index=False))
     print(f"Post-sample {b['mp']['coef']['post_sample']:+.0%}, post-publication {b['mp']['coef']['post_pub']:+.0%}")
     print(f"Shrinkage: {d['share_p_gt_95']:.0%} with P(mean>0) > 95%")
+    if e is not None:
+        for _, r in e["table"].iterrows():
+            if r.get("series", 0):
+                print(f"E  {r['sample']}: change after publication {r['proportional_change']:+.0%} (t {r['t']:+.1f})")
     print(f"Report: {out / 'lab16_report.md'}")
     if sim:
         print("NOTE: simulated data. These results test the code only.")

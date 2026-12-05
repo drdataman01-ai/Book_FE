@@ -37,3 +37,25 @@ Jacobs & Muller 2020, Shanken 1992, Simonsohn, Simmons & Nelson 2020).
   JKP_PUB_YEARS). Check the names against the JKP documentation for the version you download.
 - The book compiles (fe.tex, and all 24 chapters in a test build). One undefined reference predates these changes:
   eq:se-vol in chapter 1.
+
+# Page reduction (December 2026)
+
+A full build of all 24 chapters with infographics went from 537 to 511 pages (about 5% shorter; a 500-page
+build would come to about 475). Nothing was done to the type size or margins.
+
+1. Part pages. `\part` no longer makes its own page (common/glory-style.tex). The part number and title now
+   appear in gold above the first chapter tag of each part, and the table of contents still lists each part.
+   Thumb tabs are unchanged. Saves 9 pages.
+2. Key-terms boxes cut from 436 to 250 terms: basic words and terms repeated from earlier chapters removed;
+   chapters with 11 or fewer terms left as they were. Chapter 1 went from 51 to 15 and Chapter 20 from 53 to 16.
+3. Overlaps removed.
+   - Section 6.7 (Reality Check) is now one paragraph that points to the Chapter 5 subsection "Rule universes and the SPA test", where the
+     test is explained.
+   - Lab 4 Parts D (time-series momentum) and E (costs) removed from the chapter, the infographic, lab04.py,
+     its tests, README and notebook; Labs 5 and 14 cover them.
+   - Lab 18 no longer measures the implied-minus-realized variance gap; the chapter and code point to Lab 19.
+   - Lab 23 already cites Chapter 8's VaR tests, so it needed no change.
+4. Chapter 20 went from 38 to 33 pages: the duplicate lab paragraph, the archery, boosting and gradient-descent
+   figures, the logistic-regression subsection (now one paragraph) and the applications table were removed, and
+   the portfolio-sort paragraph shortened. The preface went from 11 to 6 pages: the "Foundations sections by
+   chapter" table was removed (the Further Reading list covers it) and the five criteria became one paragraph.

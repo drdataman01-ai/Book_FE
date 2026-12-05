@@ -39,6 +39,9 @@ DATASETS = {
     "ff3_monthly": ("F-F_Research_Data_Factors_CSV.zip", "M", "Fama/French 3 Factors"),
     "ff3_daily": ("F-F_Research_Data_Factors_daily_CSV.zip", "D", "Fama/French 3 Factors [Daily]"),
     "momentum_monthly": ("F-F_Momentum_Factor_CSV.zip", "M", "Momentum Factor (Mom)"),
+    "ff5_monthly": ("F-F_Research_Data_5_Factors_2x3_CSV.zip", "M", "Fama/French 5 Factors (2x3)"),
+    "st_reversal_monthly": ("F-F_ST_Reversal_Factor_CSV.zip", "M", "Short-Term Reversal Factor (ST Rev)"),
+    "lt_reversal_monthly": ("F-F_LT_Reversal_Factor_CSV.zip", "M", "Long-Term Reversal Factor (LT Rev)"),
     "size_portfolios": ("Portfolios_Formed_on_ME_CSV.zip", "M", "Portfolios Formed on Size"),
     "size_bm_25": ("25_Portfolios_5x5_CSV.zip", "M", "25 Portfolios Formed on Size and Book-to-Market (5 x 5)"),
 }

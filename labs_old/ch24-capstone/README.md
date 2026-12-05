@@ -10,19 +10,19 @@ The capstone is a replication of a published finance claim. This lab is the scaf
 pip install -r requirements.txt
 
 # a new, empty project
-python lab24_capstone.py new --name size-replication --title "Banz (1981) revisited" \
-    --claim "Small stocks earn higher returns than large stocks." --authors "Your Name"
-cd size-replication
+python lab24_capstone.py new --name value-replication --title "Fama and French (1992) revisited" \
+    --claim "Stocks with high book-to-market ratios earn higher returns than those with low ratios." --authors "Your Name"
+cd value-replication
 #   1. edit preregistration_fields.json, original.json, config.json, src/load.py, src/analysis.py
 #   2. python run.py freeze        -> preregistration.md with a SHA-256 hash; commit it now
 #   3. python run.py all           -> data, replication, extensions, report
 
-# the worked example (momentum, French 10 portfolios formed on prior 12-2 returns)
+# the worked example (the Halloween effect: long the market November-April, short May-October)
 python lab24_capstone.py demo                # downloads the data
 python lab24_capstone.py demo --source sim   # simulated data, tests the code only
 ```
 
-The demo writes `demo/momentum-replication/`. Its `original.json` holds **example values**, not the numbers of any paper; replace them with the statistics from the paper you replicate, citing table and page.
+The demo writes `demo/halloween-replication/`. It replicates Bouman and Jacobsen (2002) on 1970 to August 1998, the period their paper studied, and extends the test to the years since January 2003, after publication. The Halloween effect is used because no other lab in the book tests it. Its `original.json` holds **example values**, not the numbers of any paper; replace them with the statistics from the paper you replicate, citing table and page.
 
 ## What a project contains
 

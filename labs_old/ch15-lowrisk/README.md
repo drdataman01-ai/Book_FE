@@ -39,7 +39,7 @@ The simulation builds in a flat security market line and low-risk portfolios tha
 
 | Part | Question | Method | Output |
 |---|---|---|---|
-| A. Security market line | Do high-beta stocks earn proportionally more? | Ten portfolios sorted on beta, total volatility and residual volatility, value- and equal-weighted: average excess return, realized beta, CAPM and four-factor alphas (market, size, value, momentum); slope of average return on beta | Lab Figure 15.1 |
+| A. Security market line | Do high-beta stocks earn proportionally more? | Ten portfolios sorted on beta, total volatility and residual volatility, value- and equal-weighted: average excess return, realized beta, CAPM and four-factor alphas (market, size, value, momentum); Fama–MacBeth (1973) price of beta and zero-beta rate, with Fama–MacBeth and Shanken (1992) t-statistics | Lab Figure 15.1 |
 | B. Long-short | Is there a tradable premium? | Low minus high (three lowest minus three highest deciles); BAB-style: each leg scaled by 1 / its ex-ante beta (rolling 60 months), so the portfolio is beta-neutral (Frazzini and Pedersen 2014); optional comparison with AQR's stock-level BAB factor | Lab Figure 15.2 |
 | C. Stress tests | Is it robust? | Equal vs value weights; 1963–1990, 1991–2009, 2010 on; regression on the market and changes in the 10-year yield; calendar-year returns in 2008, 2020 and 2022; rolling ten-year CAPM alpha | Lab Figures 15.3–14.4 |
 | D. Investor's view | Would a benchmarked investor hold it? | Lowest-volatility and lowest-beta quintiles against the market: Sharpe ratio, beta, alpha, drawdown, tracking error, information ratio, share of years behind the market | Lab Figure 15.5 |

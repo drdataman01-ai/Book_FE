@@ -196,33 +196,7 @@ A statistical improvement matters only if it would have made an investor better 
 \section{Multiple Testing in Next-Period Forecasting: White's Reality Check}
 \label{sec:09-reality}
 
-When a researcher tests $N$ candidate forecasting rules or models, selecting the top performer induces data-mining bias. White's Reality Check, which Chapter~\ref{ch:05} also uses for trading rules, asks whether the best of many models could have done this well by luck alone. White (2000) introduced the \textbf{Reality Check for Data Mining} to test the null hypothesis that the best model among $N$ candidates does not outperform the benchmark:
-\begin{equation}
-  H_0: \max_{k=1, \dots, N} E[d_k] \le 0
-  \label{eq:09-white-null}
-\end{equation}
-where $d_{k,t} = e^2_{\text{bench},t} - e^2_{k,t}$ represents the performance differential of model $k$ relative to the benchmark.
-
-\subsection{The Reality Check Protocol}
-\begin{technote}
-\textbf{Technical note: running the Reality Check.} The test proceeds in four steps.
-\begin{enumerate}
-  \item Compute observed mean performance differentials $\bar{d}_k = \frac{1}{T} \sum_{t=1}^T d_{k,t}$ for all $k = 1, \dots, N$, and record $V^{\text{obs}} = \max_k \bar{d}_k$.
-  \item Resample performance series jointly using the stationary block bootstrap (Politis and Romano 1994) across $B$ bootstrap iterations.
-  \item Construct the null distribution by centering bootstrapped statistics:
-  \begin{equation}
-    V^{*,b} = \max_{k=1, \dots, N} \left( \bar{d}_{k}^{*,b} - \bar{d}_k \right)
-  \end{equation}
-  \item Calculate the $p$-value as the proportion of bootstrap iterations where $V^{*,b} \ge V^{\text{obs}}$.
-\end{enumerate}
-\end{technote}
-Hansen (2005) refined this test into the Superior Predictive Ability (SPA) test, which reduces sensitivity to poor candidate models.
-
-\begin{callout}
-\noindent \textbf{What Failed: A Century of Technical Trading Rules}
-
-Brock, Lakonishok, and LeBaron (1992) documented significant profits from moving-average and trading-range rules applied to the Dow Jones Index from 1897 to 1986. Sullivan, Timmermann, and White (1999) re-evaluated these results across a universe of thousands of technical rules using White's Reality Check. Once search bias was accounted for, the best rule was statistically indistinguishable from chance out of sample, proving that the original results reflected data mining.
-\end{callout}
+When a researcher tries $N$ candidate predictors and reports the best, the winner's out-of-sample $R^2$ overstates what that predictor can deliver, for the same reason that the best of many trading rules overstates its skill. White's (2000) Reality Check and Hansen's (2005) SPA test, explained in Section~\ref{sec:08-spa}, apply to forecasts without change. Each model's performance is measured by its loss differential against the benchmark, $d_{k,t} = e^2_{\text{bench},t} - e^2_{k,t}$, and the test asks whether the largest average differential among the $N$ models could have arisen if none of them beat the historical mean. The forecast combination of Section~\ref{sec:09-lab} avoids the problem in a different way, because it averages all the predictors rather than choosing among them.
 
 \section{Post-Publication Samples as Natural Experiments}
 \label{sec:09-postpub}
@@ -342,19 +316,13 @@ Third, she should check how the forecast was made. Was it made walk-forward, usi
   \item[Campbell--Thompson restrictions.] The Campbell--Thompson restrictions are simple economic rules on a forecast, such as never predicting a negative equity premium, that make forecasts more reliable.
   \item[Certainty equivalent.] The certainty-equivalent return is the safe return that an investor would consider just as good as following a forecast or a portfolio.
   \item[Clark--West test.] The Clark--West test corrects the comparison of a forecasting model with the simpler historical mean, which would otherwise favor the simpler model.
-  \item[Cross-validation.] Cross-validation splits the data into several parts and tests a model on each part in turn while training it on the rest.
   \item[Data leakage.] Data leakage is any way in which information from the future sneaks into a test of the past.
   \item[Default yield spread.] The default yield spread is the gap between the yields of lower-rated (Baa) and top-rated (Aaa) corporate bonds.
   \item[Diebold--Mariano test.] The Diebold--Mariano test asks whether one forecast's errors are reliably smaller than another's, or whether the difference could be luck.
   \item[Dividend--price ratio.] The dividend--price ratio is the dividends that companies pay in a year divided by their share prices, a simple measure of how cheap the market is.
-  \item[Earnings--price ratio.] The earnings--price ratio is annual earnings divided by price, a common measure of how cheap stocks are.
-  \item[Embargoing.] Embargoing drops a block of training data immediately after each test period, so that correlated observations cannot leak information.
   \item[Forecast combination.] A forecast combination averages the forecasts of several models, which usually beats any single one because their errors partly cancel.
   \item[Historical mean.] The historical mean forecast simply expects stocks to earn their average past return, and it is the benchmark every forecast must beat.
-  \item[In-sample period.] The in-sample period is the data used to discover or fit a result, as opposed to the later data used to test it.
-  \item[Net equity expansion.] Net equity expansion measures how much new stock companies issue in a year, relative to the size of the market.
   \item[Out-of-sample $\boldsymbol{R^2}$.] The out-of-sample $R^2$ measures how much smaller a model's forecast errors are than the errors of the historical mean.
-  \item[Purging.] Purging drops training observations whose outcome periods overlap with the test period.
   \item[Term spread.] The term spread is the gap between long-term and short-term government bond yields.
 \end{description}
 \end{keyterms}

@@ -179,7 +179,7 @@
     font=\Large\bfseries](t){Chapter \thechapter};}
 \titleformat{\chapter}[display]
   {\SetThumbForChapter\normalfont\raggedright}
-  {\ChapterTag}
+  {\PartBanner\ChapterTag}
   {0.9em}
   {\color{FEMaroon}\huge\bfseries\hyphenpenalty=10000\exhyphenpenalty=10000}
   [\vspace{0.5em}{\color{FEGold}\titlerule[1.5pt]}]
@@ -202,6 +202,30 @@
   {1.2em}
   {\color{FEMaroon}\Huge\bfseries\hyphenpenalty=10000\exhyphenpenalty=10000}
   [\vspace{0.8em}{\color{FEGold}\titlerule[1.5pt]}]
+
+% Parts without their own pages (to save space): \part records the part,
+% and the first chapter of the part shows "Part n" and the part title in
+% gold above its chapter tag. The table of contents still lists each part,
+% on the page where its first chapter starts.
+\gdef\PendingPart{}
+\gdef\BannerPart{}
+\renewcommand{\part}[1]{%
+  \refstepcounter{part}%
+  \gdef\PendingPart{#1}\gdef\BannerPart{#1}}
+\newcommand{\PartBanner}{%
+  \ifx\BannerPart\empty\else
+    {\color{FEGold!90!black}\large\bfseries Part~\thepart\enspace\textperiodcentered\enspace\BannerPart}%
+    \par\vspace{0.7em}%
+    \gdef\BannerPart{}%
+  \fi}
+\let\FEOldChapter\chapter
+\renewcommand{\chapter}{%
+  \ifx\PendingPart\empty\else
+    \phantomsection
+    \addcontentsline{toc}{part}{\thepart\hspace{1em}\PendingPart}%
+    \gdef\PendingPart{}%
+  \fi
+  \FEOldChapter}
 
 % ---------- Section headings: gold square, maroon, no hyphenation ----
 \newcommand{\SectionMark}{\textcolor{FEGold}{\rule{0.55em}{0.55em}}\hspace{0.45em}}

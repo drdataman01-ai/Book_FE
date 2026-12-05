@@ -234,18 +234,16 @@ or more in a few months may be one that few investors can collect. Each part of 
 \section{Lab~\thechapter: Momentum and Its Crashes}
 \label{sec:05-lab}
 
-\textbf{What you will explore:} whether momentum has earned a premium throughout a century of U.S. data, when its crashes occur, and whether volatility scaling can make it holdable. Part~A follows Jegadeesh and Titman (1993), Part~B follows the crash regressions of Daniel and Moskowitz (2016), and Part~C follows the volatility scaling of Barroso and Santa-Clara (2015). Part~D extends the test to the time-series momentum of Moskowitz, Ooi and Pedersen (2012), and Part~E counts trading costs. The data come from Kenneth French\index{Kenneth French data library}'s library: the monthly and daily momentum factor from the 1920s, the market factor and risk-free rate\index{risk-free rate}, ten portfolios sorted on past returns and ten industry portfolios. The code is in the repository folder \texttt{ch04-momentum/}.
+\textbf{What you will explore:} whether momentum has earned a premium throughout a century of U.S. data, when its crashes occur, and whether volatility scaling can make it holdable. Part~A follows Jegadeesh and Titman (1993), Part~B follows the crash regressions of Daniel and Moskowitz (2016), and Part~C follows the volatility scaling of Barroso and Santa-Clara (2015). Time-series momentum is tested in Lab~\ref{ch:05} and the cost of trading momentum in Lab~\ref{ch:14}, so this lab leaves them out. The data come from Kenneth French\index{Kenneth French data library}'s library: the monthly and daily momentum factor from the 1920s, the market factor and risk-free rate\index{risk-free rate}, and ten portfolios sorted on past returns. The code is in the repository folder \texttt{ch04-momentum/}.
 
 \begin{itemize}
   \item \textbf{Part A, the momentum premium.} Momentum's average return, t-statistic\index{t-statistic}, Sharpe ratio, skewness, worst month and \textbf{maximum drawdown}\index{maximum drawdown|textbf} (the largest fall from a previous peak), over the full sample, by decade and after publication.
   \item \textbf{Part B, crashes.} The ten worst months, and a regression of momentum on the market with extra terms for \textbf{bear markets} (when the market's past 24-month return is negative) and for bear-market months in which the market rises.
   \item \textbf{Part C, volatility scaling.} Momentum scaled each month to a 12\% annual volatility target, compared with raw momentum levered to the same average volatility, so the comparison is about timing, not leverage\index{leverage}.
-  \item \textbf{Part D, time-series momentum.} Ten industry portfolios and the market, each held long or short by the sign of its past twelve-month excess return\index{return!excess}.
-  \item \textbf{Part E, costs.} Net returns at one-way costs\index{transaction costs!one-way and round-trip} of 20 and 50 basis points\index{basis point}, with turnover\index{turnover} of about 35\% a month.
 \end{itemize}
 
 \label{sec:05-stress}
-\textbf{Robustness checks.} Momentum's record since 1993 is one of the longest out-of-sample tests of any anomaly, and the lab extends it through the 2009 crash. With turnover of about 35\% a month, costs absorb roughly 3 percentage points of the annual premium at 20 basis points and about 8 at 50 (Equation~\eqref{eq:17-net}), while Novy-Marx and Velikov (2016) still found a significant net premium (Chapter~\ref{ch:14}). The crash signals use only information available at the start of each month, and volatility scaling is itself a rule that can be overfit\index{overfitting}, so the lab lets you change its six-month window and 12\% target. When you have finished, compare what you saw with the published evidence summarized in Section~\ref{sec:05-verdict}.
+\textbf{Robustness checks.} Momentum's record since 1993 is one of the longest out-of-sample tests of any anomaly, and the lab extends it through the 2009 crash. With turnover of about 35\% a month, costs absorb roughly 3 percentage points of the annual premium at 20 basis points, yet Novy-Marx and Velikov (2016) still found a significant net premium (Chapter~\ref{ch:14}). The crash signals use only information available at the start of each month, and volatility scaling is itself a rule that can be overfit\index{overfitting}, so the lab lets you change its six-month window and 12\% target. When you have finished, compare what you saw with the published evidence summarized in Section~\ref{sec:05-verdict}.
 
 \section{Where the evidence stands}
 \label{sec:05-verdict}
@@ -316,20 +314,13 @@ Third, she should keep her momentum holding small. In 2009 momentum lost much of
 \begin{keyterms}
 \footnotesize
 \begin{description}[leftmargin=0pt, itemsep=0pt, parsep=0pt, topsep=0pt, font=\normalfont\bfseries\color{FEMaroon}]
-  \item[Behavioral finance.] Behavioral finance studies how investors' systematic errors affect prices.
   \item[Carhart (1997) four-factor model.] Carhart (1997) added a momentum factor to the Fama--French three-factor model, and the result became the standard four-factor model for judging mutual funds.
   \item[Cross-sectional momentum.] Cross-sectional momentum ranks assets against each other and buys the relative winners while selling the relative losers.
   \item[Drawdown.] A drawdown is the fall in value from a previous peak, and the maximum drawdown is the largest such fall.
-  \item[Factor model.] A factor model explains an asset's returns by its exposures to a few common factors, such as the market, size and value.
-  \item[Managed-futures funds.] Managed-futures funds are funds that trade futures contracts across many markets, mostly by following trends.
   \item[Momentum.] Momentum is the tendency of stocks that have risen most over the past year to keep outperforming over the next few months.
-  \item[Net long and net short.] A portfolio is net long when it holds more long than short positions, and net short when it holds the reverse.
-  \item[Out of sample.] See Chapter~\ref{ch:01}, Section~\ref{sec:01-method}, page~\pageref{kt:out-of-sample}.
-  \item[Overconfidence.] Overconfident investors trust their own views too much, so they push prices further than the facts justify.
   \item[Overreaction.] Overreaction means that investors extrapolate good or bad news too far, pushing prices past their fair value before they reverse.
   \item[Short-term reversal.] Short-term reversal is the tendency of a stock's return over the most recent month to reverse in the following month.
   \item[Time-series momentum.] Time-series momentum is the tendency of an asset whose own return over the past year was positive to keep rising over the next month.
-  \item[Trend following.] Trend following, or time-series momentum, buys assets whose own past returns are positive and sells those whose past returns are negative.
   \item[Underreaction.] Underreaction means that investors adjust too slowly to news, so prices drift in the direction of the news for months.
   \item[Volatility scaling.] Volatility scaling sizes a position by how risky it currently is, holding more when markets are calm and less when they are turbulent.
   \item[Winners and losers.] Winners and losers are the stocks with the highest and the lowest returns over a past ranking period.

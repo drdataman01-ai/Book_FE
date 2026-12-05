@@ -150,6 +150,9 @@ def build_predictors(raw: pd.DataFrame) -> pd.DataFrame:
     out["infl_now"] = r["infl"]
     out["cape"] = cape_from_index(r["index"], r["e12"], r["infl"])
     out["fedspread"] = r["e12"] / r["index"] - r["lty"]
+    # Levels for annual present-value tests (Cochrane 2008): price index and 12-month dividends.
+    out["price"] = r["index"]
+    out["d12"] = r["d12"]
     out.attrs["simulated"] = False
     return out
 
@@ -217,5 +220,10 @@ def simulated_predictors(n_months: int = 1188, seed: int = 0, start: str = "1926
     out["fedspread"] = 1 / out["cape"] - 0.045 + 0.01 * out["lty"]
     out["infl_now"] = 0.0025 + 0.004 * rng.standard_normal(T)
     out["ret"] = out["eqp"] + out["rf"]
+    # Price and dividend levels consistent with the simulated returns and dividend-price ratio.
+    dy = np.exp(dp)
+    gain = out["ret"].to_numpy() - np.r_[dy[0], dy[:-1]] / 12
+    out["price"] = 100 * np.cumprod(1 + gain)
+    out["d12"] = out["price"] * dy
     out.attrs["simulated"] = True
     return out
