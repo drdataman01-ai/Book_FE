@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -66,14 +67,30 @@ def test_simulated_truth_is_recovered():
     assert b.loc["dp", "r2_oos"] > 0
 
 
-def test_reality_check_with_no_skill():
-    e = lab06.part_e(n_days=3000, n_boot=200, seed=4)
-    assert e["n_rules"] > 500 and e["p_reality_check"] > 0.05
+def test_annual_series_arithmetic():
+    idx = pd.period_range("2000-01", periods=36, freq="M")
+    lv = pd.DataFrame({"price": 100.0, "d12": 2.0}, index=idx)
+    lv.loc[pd.Period("2001-12", "M"), ["price", "d12"]] = [110.0, 2.2]
+    a = lab06.annual_series(lv)
+    assert abs(a.loc[2001, "r"] - np.log((110 + 2.2) / 100)) < 1e-12
+    assert abs(a.loc[2001, "dd"] - np.log(2.2 / 2.0)) < 1e-12
+    assert abs(a.loc[2002, "dp"] - np.log(2.0 / 100)) < 1e-12
+
+
+def test_cochrane_identity_and_null():
+    df = lab06.load("sim", sim_seed=2)
+    e = lab06.part_e(df.attrs["levels"], n_sims=3000, seed=1)
+    assert abs(e["identity_sum"] - 1) < 0.05  # b_r - b_d + rho phi = 1, approximately
+    nl = e["null"].set_index("statistic")
+    # Under the null, the simulated dividend-growth slope is centred near rho phi - 1, and the return slope near
+    # zero apart from the small upward Stambaugh bias.
+    assert abs(nl.loc["Dividend-growth slope b_d", "mean_under_null"] - e["b_d_null"]) < 0.05
+    assert -0.01 < e["stambaugh_bias"] < 0.06
 
 
 def test_full_lab_runs_on_simulated_data():
     with tempfile.TemporaryDirectory() as tmp:
-        s = lab06.main(["--source", "sim", "--n-boot", "100", "--out", tmp])
+        s = lab06.main(["--source", "sim", "--n-sims", "2000", "--out", tmp])
         assert s["simulated"] is True
         assert len(list(Path(tmp).glob("fig6_*.png"))) == 5
         assert (Path(tmp) / "lab06_report.md").exists()

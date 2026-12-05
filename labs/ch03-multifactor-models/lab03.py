@@ -4,24 +4,26 @@ Chapter 3 of *Financial Engineering in Practice*.
 
 WHAT YOU WILL EXPLORE
   How much additional factors add to the CAPM in explaining differences in
-  portfolio returns, and how testing many candidate factors can produce
-  false discoveries.
+  portfolio returns, and which of the many published factors add
+  anything once the others are known.
 
 WHAT THE LAB DOES
   Part A  The regressions of Fama and French (1993). The CAPM and the three-factor
           model on the 25 portfolios formed on size and book-to-market: alphas,
           loadings, R-squared and the GRS test.
-  Part B  A multiple-testing experiment after Harvey, Liu and Zhu (2016).
-          1,000 simulated factors with a true premium of zero, tested at
-          |t| > 1.96 and |t| > 3.0, repeated many times; independent and
-          correlated factors.
+  Part B  The factor zoo with real factors. Spanning regressions of each of
+          eight published factors on the other seven (Fama and French 2015),
+          the GRS test of four models on the 25 portfolios, and the maximum
+          Sharpe ratio each model's factors can reach (Barillas and Shanken
+          2018), over the full sample and after 2015.
   Part C  Statistical and economic significance. Annualized premium, Sharpe
           ratio and t-statistic of Mkt-RF, SMB and HML, by subperiod, and the
           one-way trading cost that would wipe out each premium.
 
 DATA
-  Kenneth R. French Data Library: Fama/French 3 Factors (monthly) and
-  25 Portfolios Formed on Size and Book-to-Market (5 x 5). Both free.
+  Kenneth R. French Data Library, all free: Fama/French 3 Factors and
+  5 Factors (2x3), Momentum, Short-Term and Long-Term Reversal factors
+  (monthly), and 25 Portfolios Formed on Size and Book-to-Market (5 x 5).
 
 USAGE
   python lab03.py
@@ -73,14 +75,56 @@ def label_25(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def load(source: str, factors_file=None, portfolios_file=None, sim_seed: int = 0) -> dict:
+ZOO = ["Mkt-RF", "SMB", "HML", "RMW", "CMA", "Mom", "ST_Rev", "LT_Rev"]
+ZOO_MODELS = {"CAPM": ["Mkt-RF"], "FF3": ["Mkt-RF", "SMB", "HML"],
+              "FF5": ["Mkt-RF", "SMB", "HML", "RMW", "CMA"], "FF5 + Mom": ["Mkt-RF", "SMB", "HML", "RMW", "CMA", "Mom"]}
+
+
+def _one_column(df: pd.DataFrame, name: str) -> pd.Series:
+    """The single factor column of a French factor file, whatever its exact header (e.g. 'Mom   ')."""
+    cols = [c for c in df.columns if c.strip().upper() != "RF"]
+    return df[cols[0]].rename(name)
+
+
+def simulated_zoo(ff3: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
+    """Fake eight-factor zoo built so that HML is almost spanned by CMA and RMW, as Fama and French (2015)
+    found. Testing only."""
+    rng = np.random.default_rng(seed + 7)
+    T = len(ff3)
+    e = lambda s: s * rng.standard_normal(T)  # noqa: E731
+    rmw = 0.0025 + e(0.022)
+    cma = 0.0025 + e(0.020)
+    hml = 0.0 + 0.9 * cma + 0.4 * rmw + e(0.018)
+    mom = 0.006 + e(0.042)
+    st = 0.003 - 0.2 * mom + e(0.03)
+    lt = 0.0005 + 0.6 * cma + e(0.02)
+    z = pd.DataFrame({"Mkt-RF": ff3["Mkt-RF"], "SMB": ff3["SMB"], "HML": hml, "RMW": rmw, "CMA": cma,
+                      "Mom": mom, "ST_Rev": st, "LT_Rev": lt, "RF": ff3["RF"]}, index=ff3.index)
+    z.attrs["simulated"] = True
+    return z
+
+
+def load(source: str, factors_file=None, portfolios_file=None, sim_seed: int = 0, ff5_file=None,
+         mom_file=None, st_file=None, lt_file=None) -> dict:
     if source == "sim":
         ff3 = simulated_ff3_monthly(seed=sim_seed)
         p25 = simulated_25_portfolios(ff3, seed=sim_seed)
-        return {"ff3": ff3, "p25": label_25(p25), "simulated": True}
+        return {"ff3": ff3, "p25": label_25(p25), "zoo": simulated_zoo(ff3, sim_seed), "simulated": True}
     ff3 = load_french_factors("ff3_monthly", path=factors_file)
     p25 = find_table(load_french_tables("size_bm_25", path=portfolios_file), "value", "weight")
-    return {"ff3": ff3, "p25": label_25(p25), "simulated": False}
+    try:
+        ff5 = load_french_factors("ff5_monthly", path=ff5_file)
+        ff5.columns = [c.strip() for c in ff5.columns]
+        parts = [ff5[["Mkt-RF", "SMB", "HML", "RMW", "CMA"]],
+                 _one_column(load_french_factors("momentum_monthly", path=mom_file), "Mom"),
+                 _one_column(load_french_factors("st_reversal_monthly", path=st_file), "ST_Rev"),
+                 _one_column(load_french_factors("lt_reversal_monthly", path=lt_file), "LT_Rev"),
+                 ff5["RF"]]
+        zoo = pd.concat(parts, axis=1, join="inner").dropna()
+    except DataUnavailable as e:
+        print(f"Part B factor files not loaded ({str(e).splitlines()[0]}); Part B skipped")
+        zoo = None
+    return {"ff3": ff3, "p25": label_25(p25), "zoo": zoo, "simulated": False}
 
 
 def panel(data: dict, start: str | None = "1963-07", end: str | None = None):
@@ -128,48 +172,63 @@ def part_a(Y: pd.DataFrame, F: pd.DataFrame, nw_lags: int | None = None) -> dict
 
 
 # ---------------------------------------------------------------------------
-# Part B: 1,000 factors with a true premium of zero
+# Part B: the factor zoo with real factors
 # ---------------------------------------------------------------------------
 
 
-def simulate_null_factors(n_factors: int, n_months: int, vol: float, rng: np.random.Generator,
-                          corr: float = 0.0) -> np.ndarray:
-    """Monthly returns of factors whose true mean is zero. With corr > 0 they share a common shock."""
-    z = rng.standard_normal((n_months, n_factors))
-    if corr > 0:
-        common = rng.standard_normal((n_months, 1))
-        z = math.sqrt(corr) * common + math.sqrt(1 - corr) * z
-    return vol * z
+def max_sharpe(F: np.ndarray) -> float:
+    """Annualized maximum Sharpe ratio of a portfolio of the factors: sqrt(12 mu' Sigma^-1 mu)."""
+    mu = F.mean(axis=0)
+    S = np.atleast_2d(np.cov(F, rowvar=False))
+    return float(math.sqrt(12 * mu @ np.linalg.solve(S, mu)))
 
 
-def mean_tstats(r: np.ndarray) -> np.ndarray:
-    T = r.shape[0]
-    return r.mean(axis=0) / (r.std(axis=0, ddof=1) / math.sqrt(T))
+def spanning(Z: pd.DataFrame, nw_lags: int | None = None) -> pd.DataFrame:
+    """Regress each factor on the other seven; a zero intercept means the others span it."""
+    rows = []
+    for f in ZOO:
+        others = [g for g in ZOO if g != f]
+        ff5_others = [g for g in ZOO_MODELS["FF5"] if g != f]
+        r_all = ols_all_se(Z[f].to_numpy(), Z[others].to_numpy(), nw_lags)
+        row = {"factor": f, "mean_annual": Z[f].mean() * 12,
+               "t_mean": Z[f].mean() / (Z[f].std(ddof=1) / math.sqrt(len(Z))),
+               "alpha_vs_all_annual": r_all["coef"][0, 0] * 12,
+               "t_alpha_vs_all": r_all["coef"][0, 0] / r_all["se_nw"][0, 0],
+               "r2_vs_all": 1 - r_all["resid"].var() / Z[f].var(ddof=0)}
+        if f in ZOO_MODELS["FF5"]:
+            r5 = ols_all_se(Z[f].to_numpy(), Z[ff5_others].to_numpy(), nw_lags)
+            row.update(alpha_vs_ff5_annual=r5["coef"][0, 0] * 12, t_alpha_vs_ff5=r5["coef"][0, 0] / r5["se_nw"][0, 0])
+        else:
+            r5 = ols_all_se(Z[f].to_numpy(), Z[ZOO_MODELS["FF5"]].to_numpy(), nw_lags)
+            row.update(alpha_vs_ff5_annual=r5["coef"][0, 0] * 12, t_alpha_vs_ff5=r5["coef"][0, 0] / r5["se_nw"][0, 0])
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
-def part_b(n_months: int, n_factors: int = 1000, n_reps: int = 200, vol: float = 0.03, corr: float = 0.5,
-           thresholds=(1.96, 3.0), seed: int = 0) -> dict:
-    rng = np.random.default_rng(seed)
-    rows, counts = [], {}
-    example_t = None
-    for label, rho in (("Independent factors", 0.0), (f"Correlated factors (rho = {corr:.1f})", corr)):
-        c = np.zeros((n_reps, len(thresholds)), dtype=int)
-        for i in range(n_reps):
-            t = mean_tstats(simulate_null_factors(n_factors, n_months, vol, rng, rho))
-            if example_t is None:
-                example_t = t
-            c[i] = [(np.abs(t) > h).sum() for h in thresholds]
-        counts[label] = c
-        for j, h in enumerate(thresholds):
-            rows.append({"design": label, "threshold": h, "mean_false_discoveries": c[:, j].mean(),
-                         "p5": np.percentile(c[:, j], 5), "p95": np.percentile(c[:, j], 95),
-                         "max": c[:, j].max(), "expected_if_normal": n_factors * 2 * _norm_sf(h)})
-    return {"table": pd.DataFrame(rows), "counts": counts, "example_t": example_t, "n_factors": n_factors,
-            "n_months": n_months, "n_reps": n_reps, "thresholds": thresholds}
+def model_comparison(Z: pd.DataFrame, Y: pd.DataFrame) -> pd.DataFrame:
+    """GRS on the 25 portfolios and the maximum Sharpe ratio of each model's factors."""
+    rows = []
+    idx = Z.index.intersection(Y.index)
+    for name, cols in ZOO_MODELS.items():
+        g = grs_test(Y.loc[idx].to_numpy(), Z.loc[idx, cols].to_numpy())
+        rows.append({"model": name, "factors": len(cols), "max_sharpe_annual": max_sharpe(Z.loc[idx, cols].to_numpy()),
+                     "grs": g["grs"], "grs_p": g["p_value"], "mean_abs_alpha_annual": g["mean_abs_alpha_annual"]})
+    return pd.DataFrame(rows)
 
 
-def _norm_sf(x: float) -> float:
-    return 0.5 * math.erfc(x / math.sqrt(2))
+def part_b(Z: pd.DataFrame | None, Y: pd.DataFrame, split: str = "2015-01", nw_lags: int | None = None) -> dict | None:
+    """Spanning tests and model comparison, for the full sample and after the five-factor model was published."""
+    if Z is None:
+        return None
+    Z = Z.loc[Z.index >= Y.index[0]].dropna()
+    late = Z.loc[Z.index >= pd.Period(split, "M")]
+    out = {"sample": {"start": str(Z.index[0]), "end": str(Z.index[-1]), "months": len(Z)}, "split": split,
+           "spanning": spanning(Z, nw_lags), "models": model_comparison(Z, Y)}
+    if len(late) >= 60:
+        out["spanning_late"] = spanning(late, nw_lags)
+        out["models_late"] = model_comparison(late, Y)
+        out["late_months"] = len(late)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -305,34 +364,39 @@ def fig_predicted(a: dict, out: Path, sim: bool):
     plt.close(fig)
 
 
-def fig_false_discoveries(b: dict, out: Path, sim: bool):
+def fig_zoo(b: dict, out: Path, sim: bool):
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.6))
     fig.patch.set_facecolor(plots.SURFACE)
     ax = axes[0]
     plots.style_axes(ax)
-    t = b["example_t"]
-    ax.hist(t, bins=50, color=plots.INK_3, edgecolor=plots.SURFACE)
-    lines = []
-    for h, col in zip(b["thresholds"], (plots.ORANGE, plots.RED)):
-        ax.axvline(h, color=col, linewidth=1)
-        ax.axvline(-h, color=col, linewidth=1)
-        lines.append(f"|t| > {h:g}: {(np.abs(t) > h).sum()} significant")
-    ax.text(0.02, 0.97, "\n".join(lines), transform=ax.transAxes, va="top", fontsize=8.5, color=plots.INK)
-    ax.set_xlabel("t-statistic of the average premium")
-    ax.set_title(f"One run: {b['n_factors']:,} factors, true premium zero", loc="left", fontsize=10, color=plots.INK)
+    sp = b["spanning"].set_index("factor")
+    y = np.arange(len(ZOO))
+    ax.barh(y + 0.2, sp["t_mean"], 0.4, color=plots.INK_3, label="Average return")
+    ax.barh(y - 0.2, sp["t_alpha_vs_all"], 0.4, color=plots.BLUE, label="Alpha on the other seven")
+    for v in (-1.96, 1.96):
+        ax.axvline(v, color=plots.RED, linewidth=0.8, linestyle="--")
+    ax.set_yticks(y, ZOO)
+    ax.invert_yaxis()
+    ax.set_xlabel("t-statistic")
+    ax.legend(frameon=False, fontsize=8.5, loc="upper right")
+    ax.set_title("Which factors add something?", loc="left", fontsize=10, color=plots.INK)
     ax = axes[1]
     plots.style_axes(ax)
-    for (label, c), col in zip(b["counts"].items(), (plots.BLUE, plots.MAGENTA)):
-        ax.hist(c[:, 0], bins=30, color=col, alpha=0.6, label=label)
-    ax.axvline(b["n_factors"] * 2 * _norm_sf(1.96), color=plots.INK, linewidth=0.8, linestyle="--")
-    ax.set_xlabel("False discoveries at |t| > 1.96 per run")
-    ax.set_title(f"{b['n_reps']} runs", loc="left", fontsize=10, color=plots.INK)
+    m = b["models"]
+    x = np.arange(len(m))
+    ax.bar(x - 0.2, m["max_sharpe_annual"], 0.4, color=plots.BLUE, label=f"{b['sample']['start'][:4]} on")
+    if "models_late" in b:
+        ax.bar(x + 0.2, b["models_late"]["max_sharpe_annual"], 0.4, color=plots.ORANGE, label=f"{b['split'][:4]} on")
+    ax.set_xticks(x, m["model"])
+    ax.set_ylabel("Maximum Sharpe ratio of the factors (annual)")
     ax.legend(frameon=False, fontsize=8.5)
-    plots.titles(fig, "Lab Figure 3.4  Testing many useless factors produces many 'discoveries'",
-                 f"{b['n_months']} months of simulated returns per factor · dashed line: 5% of the factors")
-    plots.finish(fig, out / "fig3_4_false_discoveries.png")
+    ax.set_title("A better model has a higher maximum Sharpe ratio", loc="left", fontsize=10, color=plots.INK)
+    plots.titles(fig, "Lab Figure 3.4  The factor zoo with real factors",
+                 _sub(sim, f"{b['sample']['start']} to {b['sample']['end']} · left: Newey–West t-statistics, dashed "
+                           "lines at ±1.96 · right: Barillas–Shanken comparison"))
+    plots.finish(fig, out / "fig3_4_factor_zoo.png")
     plt.close(fig)
 
 
@@ -374,7 +438,7 @@ def write_report(out: Path, a, b, c, sim: bool):
     md = ["# Lab 3 results: Do Size and Value Explain Returns That Beta Cannot?", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
-    md += ["**What you will explore:** how much additional factors add to the CAPM in explaining differences in portfolio returns, and how testing many candidate factors can produce false discoveries.", "",
+    md += ["**What you will explore:** how much additional factors add to the CAPM in explaining differences in portfolio returns, and which of the many published factors add anything once the others are known.", "",
            f"Sample for Parts A and C: {s['start']} to {s['end']} ({s['months']} months), {s['n_portfolios']} "
            "value-weighted portfolios.", "", "## Part A: The regressions of Fama and French (1993)", ""]
     rows = []
@@ -394,15 +458,27 @@ def write_report(out: Path, a, b, c, sim: bool):
                 "beta_SMB": _num("+.2f"), "beta_HML": _num("+.2f"), "r2": _num(".2f")}), "",
            "![Lab Figure 3.1](fig3_1_alpha_grid.png)", "", "![Lab Figure 3.2](fig3_2_r2.png)", "",
            "![Lab Figure 3.3](fig3_3_predicted.png)", ""]
-    md += ["## Part B: A multiple-testing experiment", "",
-           f"{b['n_factors']:,} factors with a true premium of zero, {b['n_months']} months each, {b['n_reps']} runs. "
-           "Every rejection is a false discovery.", "",
-           _md(b["table"], {"mean_false_discoveries": _num(".1f"), "p5": _num(".0f"), "p95": _num(".0f"),
-                            "expected_if_normal": _num(".1f")}), "",
-           "Correlated factors leave the average count unchanged but make it far more variable: in some runs many "
-           "factors look significant together. This is a demonstration of the problem that motivates Harvey, Liu and "
-           "Zhu's higher hurdle, not a replication of their study.", "",
-           "![Lab Figure 3.4](fig3_4_false_discoveries.png)", ""]
+    if b is None:
+        md += ["## Part B: The factor zoo with real factors", "", "Skipped: the factor files could not be loaded.", ""]
+    else:
+        spfmt = {"mean_annual": _num("+.2%"), "t_mean": _num("+.2f"), "alpha_vs_all_annual": _num("+.2%"),
+                 "t_alpha_vs_all": _num("+.2f"), "r2_vs_all": _num(".2f"), "alpha_vs_ff5_annual": _num("+.2%"),
+                 "t_alpha_vs_ff5": _num("+.2f")}
+        mfmt = {"max_sharpe_annual": _num(".2f"), "grs": _num(".2f"), "grs_p": _num(".4f"),
+                "mean_abs_alpha_annual": _num(".2%")}
+        md += ["## Part B: The factor zoo with real factors", "",
+               f"Sample {b['sample']['start']} to {b['sample']['end']} ({b['sample']['months']} months). Each factor is "
+               "regressed on the other seven, and the five-factor ones also on the other four of the five-factor model "
+               "(the others on all five). An alpha near zero means the other factors already deliver its return "
+               "(Fama and French 2015).", "",
+               _md(b["spanning"], spfmt), "",
+               "**Models compared** on the 25 portfolios (GRS) and by the maximum Sharpe ratio their factors can reach "
+               "(Barillas and Shanken 2018):", "",
+               _md(b["models"], mfmt), ""]
+        if "spanning_late" in b:
+            md += [f"**After {b['split']}** ({b['late_months']} months, after the five-factor model was published):", "",
+                   _md(b["spanning_late"], spfmt), "", _md(b["models_late"], mfmt), ""]
+        md += ["![Lab Figure 3.4](fig3_4_factor_zoo.png)", ""]
     md += ["## Part C: Statistical and economic significance", "",
            _md(c["table"][["period", "factor", "premium_annual", "sharpe_annual", "t", "vol_annual", "months"]],
                {"premium_annual": _num("+.2%"), "sharpe_annual": _num(".2f"), "t": _num(".2f"),
@@ -416,7 +492,8 @@ def write_report(out: Path, a, b, c, sim: bool):
     md += ["## Questions to think about", "",
            "1. Do SMB and HML explain the returns of the 25 portfolios better than the market alone? Look at the alphas "
            "and the GRS test, not only the R².",
-           "2. How many of 1,000 useless factors cleared |t| > 1.96, and how many cleared 3.0?",
+           "2. Which of the eight factors keep a significant alpha once the other seven are known? Is HML one of them, "
+           "and does the answer change after 2015?",
            "3. Are the size and value premiums large and stable enough to matter after costs?", ""]
     (out / "lab03_report.md").write_text("\n".join(md))
 
@@ -435,9 +512,11 @@ def parse_args(argv=None):
     ap.add_argument("--start", default="1963-07", help="first month for Parts A and C (default 1963-07)")
     ap.add_argument("--end", default=None, help="last month (default: latest)")
     ap.add_argument("--nw-lags", type=int, default=None, help="Newey-West lags (default: rule of thumb)")
-    ap.add_argument("--n-factors", type=int, default=1000, help="Part B: candidate factors per run")
-    ap.add_argument("--n-reps", type=int, default=200, help="Part B: number of runs")
-    ap.add_argument("--corr", type=float, default=0.5, help="Part B: correlation of the correlated factors")
+    ap.add_argument("--ff5-file", default=None, help="Fama/French 5 Factors (2x3), monthly, zip or CSV")
+    ap.add_argument("--mom-file", default=None, help="Momentum Factor (Mom), monthly")
+    ap.add_argument("--st-file", default=None, help="Short-Term Reversal Factor, monthly")
+    ap.add_argument("--lt-file", default=None, help="Long-Term Reversal Factor, monthly")
+    ap.add_argument("--split", default="2015-01", help="Part B: start of the post-publication sample")
     ap.add_argument("--turnover", type=float, default=0.03, help="Part C: assumed monthly turnover of each leg")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--sim-seed", type=int, default=0)
@@ -449,37 +528,43 @@ def run(args) -> dict:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     try:
-        data = load(args.source, args.factors_file, args.portfolios_file, args.sim_seed)
+        data = load(args.source, args.factors_file, args.portfolios_file, args.sim_seed, args.ff5_file,
+                    args.mom_file, args.st_file, args.lt_file)
     except DataUnavailable as e:
         raise SystemExit(str(e)) from None
     sim = data["simulated"]
     Y, F = panel(data, args.start, args.end)
     a = part_a(Y, F, args.nw_lags)
-    b = part_b(len(F), args.n_factors, args.n_reps, corr=args.corr, seed=args.seed)
+    b = part_b(data["zoo"], Y, args.split, args.nw_lags)
     c = part_c(F, args.turnover)
     fig_alpha_grid(a, out, sim)
     fig_r2(a, out, sim)
     fig_predicted(a, out, sim)
-    fig_false_discoveries(b, out, sim)
+    if b is not None:
+        fig_zoo(b, out, sim)
     fig_premiums(c, out, sim)
     for m in MODELS:
         a[m]["table"].to_csv(out / f"table_{m.lower().replace('-', '_')}.csv", index=False)
-    b["table"].to_csv(out / "table_false_discoveries.csv", index=False)
+    if b is not None:
+        b["spanning"].to_csv(out / "table_spanning.csv", index=False)
+        b["models"].to_csv(out / "table_model_comparison.csv", index=False)
     c["table"].to_csv(out / "table_premiums.csv", index=False)
     c["break_even"].to_csv(out / "table_break_even.csv", index=False)
     write_report(out, a, b, c, sim)
     summary = {"simulated": sim, "sample": a["sample"],
                "models": {m: {"summary": a[m]["summary"], "grs": a[m]["grs"]} for m in MODELS},
-               "false_discoveries": b["table"].to_dict(orient="records"),
+               "spanning": None if b is None else b["spanning"].to_dict(orient="records"),
+               "model_comparison": None if b is None else b["models"].to_dict(orient="records"),
                "premiums": c["table"].to_dict(orient="records")}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     for m in MODELS:
         sm = a[m]["summary"]
         print(f"A  {m:12s} mean R2 {sm['mean_r2']:.2f}, mean |alpha| {sm['mean_abs_alpha_annual']:.2%}/yr, "
               f"GRS p = {a[m]['grs']['p_value']:.4f}")
-    bt = b["table"]
-    for _, r in bt.iterrows():
-        print(f"B  {r.design:32s} |t| > {r.threshold:g}: {r.mean_false_discoveries:.1f} false discoveries on average")
+    if b is not None:
+        for _, r in b["spanning"].iterrows():
+            print(f"B  {r.factor:7s} mean {r.mean_annual:+.2%}/yr (t {r.t_mean:+.2f}); alpha on the other seven "
+                  f"{r.alpha_vs_all_annual:+.2%} (t {r.t_alpha_vs_all:+.2f})")
     for _, r in c["break_even"].iterrows():
         print(f"C  {r.factor:7s} {r.premium_annual:+.2%}/yr, Sharpe {r.sharpe_annual:.2f}, t = {r.t:.2f}")
     print(f"Report: {out / 'lab03_report.md'}")

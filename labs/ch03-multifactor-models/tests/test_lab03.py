@@ -54,12 +54,28 @@ def test_regressions_match_least_squares():
     assert a["Three-factor"]["table"].set_index("portfolio").loc["S1B1", "alpha_annual"] < -0.02
 
 
-def test_false_discoveries_match_the_test_size():
-    b = lab03.part_b(n_months=600, n_factors=1000, n_reps=60, seed=3)
-    t = b["table"].set_index(["design", "threshold"])
-    ind = t.loc[("Independent factors", 1.96), "mean_false_discoveries"]
-    assert 42 < ind < 58  # about 5% of 1,000
-    assert t.loc[("Independent factors", 3.0), "mean_false_discoveries"] < 6
+def test_spanning_and_max_sharpe():
+    idx = pd.period_range("1963-07", periods=600, freq="M")
+    rng = np.random.default_rng(2)
+    Z = pd.DataFrame(0.004 + 0.03 * rng.standard_normal((600, len(lab03.ZOO))), index=idx, columns=lab03.ZOO)
+    # Make HML an exact combination of CMA and RMW: the others then span it, and its alpha is zero.
+    Z["HML"] = 0.8 * Z["CMA"] + 0.5 * Z["RMW"] + 1e-5 * rng.standard_normal(600)
+    sp = lab03.spanning(Z).set_index("factor")
+    assert abs(sp.loc["HML", "alpha_vs_all_annual"]) < 1e-4 and sp.loc["HML", "r2_vs_all"] > 0.999
+    # One factor: the maximum Sharpe ratio is its own Sharpe ratio.
+    f = Z[["Mom"]].to_numpy()
+    assert abs(lab03.max_sharpe(f) - abs(f.mean() / f.std(ddof=1)) * np.sqrt(12)) < 1e-10
+    # Adding factors can never lower the maximum Sharpe ratio.
+    assert lab03.max_sharpe(Z[["Mkt-RF", "SMB", "HML"]].to_numpy()) >= lab03.max_sharpe(Z[["Mkt-RF"]].to_numpy())
+
+
+def test_simulated_zoo_spans_hml():
+    d = lab03.load("sim", sim_seed=0)
+    Y, _ = lab03.panel(d)
+    b = lab03.part_b(d["zoo"], Y)
+    sp = b["spanning"].set_index("factor")
+    assert abs(sp.loc["HML", "t_alpha_vs_all"]) < abs(sp.loc["HML", "t_mean"])
+    assert list(b["models"]["model"]) == list(lab03.ZOO_MODELS)
 
 
 def test_break_even_cost():
@@ -74,7 +90,7 @@ def test_break_even_cost():
 
 def test_full_lab_runs_on_simulated_data():
     with tempfile.TemporaryDirectory() as tmp:
-        s = lab03.main(["--source", "sim", "--n-reps", "20", "--out", tmp])
+        s = lab03.main(["--source", "sim", "--out", tmp])
         assert s["simulated"] is True
         assert len(list(Path(tmp).glob("fig3_*.png"))) == 5
         assert (Path(tmp) / "lab03_report.md").exists()

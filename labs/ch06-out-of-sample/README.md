@@ -32,7 +32,7 @@ Simulated results are not evidence about markets; the report and figures are lab
 | B. Walk-forward | Do they forecast? | Expanding-window forecasts from January 1965 (at least 20 years of training data); out-of-sample R² against the historical mean; Clark–West and Diebold–Mariano tests; cumulative squared-error differences; the kitchen-sink regression | Lab Figure 6.3 |
 | C. Remedies | Can restrictions or combinations rescue them? | Campbell–Thompson sign and non-negativity restrictions; the equal-weighted combination of the 14 forecasts; certainty-equivalent gain of a mean-variance investor (risk aversion 3, weights 0 to 150%) | Lab Figures 6.2 and 6.4 |
 | D. After 2005 | Did anything keep working after Goyal and Welch's original sample? | The same forecasts, evaluated before and after January 2005 | Table |
-| E. Reality Check | How good does the best of many useless rules look? | 840 long-or-cash moving-average and breakout rules on a simulated market with no equity premium and no predictability; nominal p-value of the best rule against White's Reality Check and Hansen's SPA test | Lab Figure 6.5 |
+| E. The dog that did not bark | If the dividend-price ratio does not predict returns, it must predict dividend growth. Does it? | Annual regressions of returns, dividend growth and dp itself on last year's dp (Cochrane 2008); the present-value identity b_r − b_d + ρφ ≈ 1; 20,000 simulated samples in which returns are unpredictable, which also show the Stambaugh (1999) bias | Lab Figure 6.5 |
 
 ### The 14 predictors
 
@@ -43,7 +43,7 @@ Dividend–price ratio, dividend yield, earnings–price ratio and dividend payo
 - **Target.** The simple equity premium of month *t*+1 (CRSP S&P 500 total return minus the Treasury bill rate), paired with predictors known at the end of month *t*.
 - **No look-ahead.** Every forecast uses only data available at its date; a test checks that changing future premiums never changes past forecasts.
 - **Clark–West** is the right test for a model that nests the historical mean; Diebold–Mariano is reported for comparison and is undersized here.
-- **Part E** needs no market data. Each rule's performance is its excess return over Treasury bills while in the market; with no equity premium, no rule has skill.
+- **Part E** uses the December value of the S&P 500 index and of 12-month dividends from the same spreadsheet, so each year's dividend is the one paid during that calendar year. Returns and dividend growth are nominal logs. The null simulation keeps the estimated persistence of dp and the covariance of the dividend-growth and dp shocks, and builds returns from the identity, as Cochrane (2008) did.
 
 ## Options
 
@@ -54,13 +54,13 @@ Dividend–price ratio, dividend yield, earnings–price ratio and dividend payo
 --oos-start YYYY-MM     first forecast (default 1965-01)
 --post-split YYYY-MM    Part D split (default 2005-01)
 --gamma G               Part C risk aversion (default 3)
---n-boot N              Part E bootstrap samples (default 500)
+--n-sims N              Part E simulated samples under the null (default 20,000)
 ```
 
 ## Outputs (`report/`)
 
 - `lab06_report.md`: all results, with questions to think about
-- `fig6_1_in_sample.png` to `fig6_5_reality_check.png`
+- `fig6_1_in_sample.png` to `fig6_5_cochrane.png`
 - `table_*.csv` and `summary.json`
 
 ## Files
@@ -83,7 +83,7 @@ ch06-out-of-sample/
 | Goyal–Welch reader and predictor definitions | Tested on a file in the published layout; **confirm on the live file at first run** |
 | Walk-forward forecasts | Tested: no look-ahead; Campbell–Thompson forecasts never negative |
 | Known truth | Tested: in simulated data the true predictor is found in and out of sample |
-| Reality Check | Tested: does not reject when no rule has skill |
+| Part E | Tested: annual returns, dividend growth and dp computed correctly; the identity holds; the null simulation is centred on the null |
 | Full lab and notebook | Run end to end on simulated data |
 
 ## Exercises
@@ -91,6 +91,7 @@ ch06-out-of-sample/
 1. Start the forecasts in 1976 instead of 1965 (`--oos-start 1976-01`). Which conclusions change?
 2. Which predictor has the largest in-sample t-statistic, and what is its out-of-sample R²?
 3. In Part C, change the risk aversion to 5. Does any certainty-equivalent gain change sign?
+4. Re-run Part E on 1927–2004 (`--end 2004-12`), Cochrane's own sample, and then on the full sample. Does the dividend-growth slope stay near zero?
 
 ## Data citation
 

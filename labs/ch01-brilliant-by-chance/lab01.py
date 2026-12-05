@@ -14,8 +14,12 @@ WHAT THE LAB DOES
           has zero skill by construction. Tests each in the first half of
           the sample (the "backtest"), picks the winners, and follows them
           in the second half.
-  Part C  The cost of searching. Shows how the best backtest improves as
-          more random strategies are tried.
+  Part C  Correcting for the search. Applies two corrections proposed by
+          Bailey and Lopez de Prado to the 1,000 strategies: the deflated
+          Sharpe ratio of the best backtest (Bailey and Lopez de Prado 2014)
+          and the probability of backtest overfitting by combinatorially
+          symmetric cross-validation (Bailey, Borwein, Lopez de Prado and
+          Zhu 2017).
 
 DATA
   Monthly U.S. market excess returns and the one-month Treasury bill rate
@@ -44,6 +48,7 @@ import pandas as pd
 
 from fintest import plots
 from fintest.data import DataUnavailable, load_french_factors, simulated_market
+from fintest.multiple import cscv_pbo, deflated_sharpe, effective_trials, probabilistic_sharpe
 from fintest.stats import (
     bonferroni_threshold,
     expected_max_normal,
@@ -223,21 +228,64 @@ def summarize_b(b: PartB) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Part C: the cost of searching
+# Part C: correcting for the search
 # ---------------------------------------------------------------------------
 
 
-def part_c(b: PartB, n_draws: int = 200, seed: int = 1) -> pd.DataFrame:
-    """Median and 90% range of the best in-sample t-statistic when k strategies are tried."""
-    rng = np.random.default_rng(seed)
-    ks = [k for k in (1, 3, 10, 30, 100, 300, 1000, 3000, 10000) if k <= b.n_strategies]
+def hedged_returns(b: PartB, mkt: pd.DataFrame) -> np.ndarray:
+    """Each strategy's return with its market exposure removed: r_s - beta_s * r_m.
+
+    Beta is estimated in the backtest, so the hedged series measures the same
+    thing as the alpha of Part B. Its Sharpe ratio is the information ratio.
+    """
+    m = mkt["mkt_rf"].to_numpy()
+    n_is = b.in_sample["months"]
+    X = m[:n_is] - m[:n_is].mean()
+    beta = (X @ (b.strat_excess[:n_is] - b.strat_excess[:n_is].mean(axis=0))) / (X @ X)
+    return b.strat_excess - m[:, None] * beta[None, :]
+
+
+def _moments(x: np.ndarray) -> tuple[float, float]:
+    z = (x - x.mean()) / x.std(ddof=0)
+    return float((z ** 3).mean()), float((z ** 4).mean())
+
+
+def part_c(b: PartB, mkt: pd.DataFrame, n_blocks: int = 16, max_splits: int | None = 5000,
+           seed: int = 1) -> dict:
+    """Deflated Sharpe ratio of the best backtest and the probability of backtest overfitting."""
+    H = hedged_returns(b, mkt)
+    n_is = b.in_sample["months"]
+    H_is = H[:n_is]
+    ir = H_is.mean(axis=0) / H_is.std(axis=0, ddof=1)  # monthly information ratios
+    best = int(np.argmax(ir))
+    skew, kurt = _moments(H_is[:, best])
+    sr_var = float(ir.var(ddof=1))
+    n_eff = effective_trials(H_is)
+    naive = probabilistic_sharpe(float(ir[best]), 0.0, n_is, skew, kurt)
     rows = []
-    for k in ks:
-        best = np.array([b.t_is[rng.choice(b.n_strategies, size=k, replace=False)].max() for _ in range(n_draws)])
-        rows.append({"strategies_tried": k, "best_t_median": float(np.median(best)),
-                     "best_t_p05": float(np.percentile(best, 5)), "best_t_p95": float(np.percentile(best, 95)),
-                     "approx_sqrt_2lnk": math.sqrt(2 * math.log(k)) if k > 1 else 0.0})
-    return pd.DataFrame(rows)
+    for label, n_trials in (("Ignoring the search (1 trial)", 1),
+                            (f"Effective trials ({n_eff:.0f})", n_eff),
+                            (f"All trials ({b.n_strategies:,})", b.n_strategies)):
+        d = deflated_sharpe(float(ir[best]), n_is, n_trials, sr_var, skew, kurt) if n_trials > 1 else \
+            {"sr0": 0.0, "dsr": naive}
+        rows.append({"assumption": label, "trials": float(n_trials), "benchmark_sharpe_annual": d["sr0"] * math.sqrt(12),
+                     "probability_skill": d["dsr"]})
+    pbo = cscv_pbo(H_is, n_blocks=n_blocks, max_splits=max_splits, seed=seed)
+    slope = float(np.polyfit(pbo["sr_in_best"], pbo["sr_out_best"], 1)[0])
+    return {
+        "best": best,
+        "best_ir_annual": float(ir[best] * math.sqrt(12)),
+        "median_ir_annual": float(np.median(ir) * math.sqrt(12)),
+        "ir_annual": ir * math.sqrt(12),
+        "skew": skew, "kurt": kurt,
+        "effective_trials": n_eff,
+        "dsr_table": pd.DataFrame(rows),
+        "pbo": pbo["pbo"], "logits": pbo["logits"], "n_splits": pbo["n_splits"], "n_blocks": n_blocks,
+        "median_logit": float(np.median(pbo["logits"])),
+        "best_in_sharpe_annual": float(np.mean(pbo["sr_in_best"]) * math.sqrt(12)),
+        "best_out_sharpe_annual": float(np.mean(pbo["sr_out_best"]) * math.sqrt(12)),
+        "degradation_slope": slope,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -338,22 +386,40 @@ def fig_scatter(b: PartB, s: dict, out: Path, simulated: bool):
     plt.close(fig)
 
 
-def fig_search(c: pd.DataFrame, out: Path, simulated: bool):
-    fig, ax, plt = plots.new_figure()
-    k = c["strategies_tried"].to_numpy()
-    ax.fill_between(k, c["best_t_p05"], c["best_t_p95"], color=plots.BLUE, alpha=0.15, linewidth=0)
-    ax.plot(k, c["best_t_median"], color=plots.BLUE, linewidth=2, marker="o", markersize=7,
-            markeredgecolor=plots.SURFACE, markeredgewidth=2)
-    for thr, label in ((1.96, "t = 1.96"), (3.0, "t = 3")):
-        ax.axhline(thr, color=plots.INK_3, linewidth=1, linestyle=(0, (4, 3)))
-        ax.text(k[0], thr, f" {label}", fontsize=9, color=plots.INK_2, va="bottom")
-    ax.set_xscale("log")
-    ax.set_xticks(k, [f"{v:,}" for v in k])
-    ax.set_xlabel("Number of random strategies tried")
-    ax.set_ylabel("Best backtest t-statistic")
-    plots.titles(fig, "Lab Figure 1.5  Try more strategies, get a better-looking winner",
-                 _sub(simulated, "Line: median best t across 200 random draws · band: 5th to 95th percentile"))
-    plots.finish(fig, out / "fig1_5_search_cost.png")
+def fig_corrections(c: dict, out: Path, simulated: bool):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.6))
+    fig.patch.set_facecolor(plots.SURFACE)
+    ax = axes[0]
+    plots.style_axes(ax)
+    ax.hist(c["ir_annual"], bins=40, color=plots.INK_3, edgecolor=plots.SURFACE)
+    sr0 = c["dsr_table"]["benchmark_sharpe_annual"].iloc[-1]
+    ax.axvline(c["best_ir_annual"], color=plots.ORANGE, linewidth=2)
+    ax.axvline(sr0, color=plots.RED, linewidth=1.5, linestyle=(0, (4, 3)))
+    ax.text(c["best_ir_annual"], ax.get_ylim()[1] * 0.95, " best", fontsize=9, color=plots.INK, va="top")
+    ax.text(sr0, ax.get_ylim()[1] * 0.80, " expected best\n by luck", fontsize=9, color=plots.INK, va="top",
+            ha="right")
+    ax.set_xlabel("Backtest information ratio (annualized)")
+    ax.set_ylabel("Number of strategies")
+    p = c["dsr_table"]["probability_skill"]
+    ax.set_title(f"Deflated Sharpe ratio: {p.iloc[0]:.0%} before, {p.iloc[-1]:.0%} after", loc="left",
+                 fontsize=10, color=plots.INK)
+    ax = axes[1]
+    plots.style_axes(ax)
+    lg = c["logits"]
+    bins = np.linspace(lg.min() - 0.1, lg.max() + 0.1, 40)
+    ax.hist(lg[lg < 0], bins=bins, color=plots.RED, alpha=0.75, edgecolor=plots.SURFACE)
+    ax.hist(lg[lg >= 0], bins=bins, color=plots.BLUE, alpha=0.75, edgecolor=plots.SURFACE)
+    ax.axvline(0, color=plots.INK, linewidth=1)
+    ax.set_xlabel("Logit of the backtest winner's rank in the test half")
+    ax.set_ylabel("Number of splits")
+    ax.set_title(f"Probability of backtest overfitting: {c['pbo']:.0%}", loc="left", fontsize=10, color=plots.INK)
+    plots.titles(fig, "Lab Figure 1.5  Two corrections for searching among 1,000 strategies",
+                 _sub(simulated, f"Left: best backtest against the best expected by luck · right: "
+                                 f"{c['n_splits']:,} splits into {c['n_blocks']} blocks; red = winner fell into the "
+                                 "bottom half"))
+    plots.finish(fig, out / "fig1_5_corrections.png")
     plt.close(fig)
 
 
@@ -374,7 +440,7 @@ def _md(df: pd.DataFrame, fmt: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def write_report(out: Path, a: dict, s: dict, c: pd.DataFrame, simulated: bool, args) -> None:
+def write_report(out: Path, a: dict, s: dict, c: dict, simulated: bool, args) -> None:
     md = ["# Lab 1 results: Brilliant by Chance", ""]
     if simulated:
         md += ["> **Simulated data.** These numbers test that the lab runs. They are produced from random draws "
@@ -416,13 +482,25 @@ def write_report(out: Path, a: dict, s: dict, c: pd.DataFrame, simulated: bool, 
         "![Lab Figure 1.2](fig1_2_t_histogram.png)", "",
         "![Lab Figure 1.3](fig1_3_best_strategy.png)", "",
         "![Lab Figure 1.4](fig1_4_in_vs_out.png)", "",
-        "## Part C: The cost of searching", "",
-        _md(c.rename(columns={"strategies_tried": "Strategies tried", "best_t_median": "Best t (median)",
-                              "best_t_p05": "5th pct", "best_t_p95": "95th pct",
-                              "approx_sqrt_2lnk": "Approximation sqrt(2 ln k)"}),
-            {"Strategies tried": ",d", "Best t (median)": ".2f", "5th pct": ".2f", "95th pct": ".2f",
-             "Approximation sqrt(2 ln k)": ".2f"}), "",
-        "![Lab Figure 1.5](fig1_5_search_cost.png)", "",
+        "## Part C: Correcting for the search", "",
+        f"- The best backtest has an information ratio of {c['best_ir_annual']:.2f} a year against buy-and-hold "
+        f"(median of all {s['n_strategies']:,}: {c['median_ir_annual']:.2f}).",
+        f"- The 1,000 strategies behave like about {c['effective_trials']:.0f} independent trials, measured by "
+        "the principal components of their return correlations.", "",
+        "**Deflated Sharpe ratio (Bailey and Lopez de Prado 2014):** the probability that the best strategy's true "
+        "information ratio is above zero, once the number of trials is taken into account", "",
+        _md(c["dsr_table"].rename(columns={"assumption": "Assumption", "trials": "Trials",
+                                           "benchmark_sharpe_annual": "Best ratio expected by luck",
+                                           "probability_skill": "Probability of skill"}),
+            {"Trials": ",.0f", "Best ratio expected by luck": ".2f", "Probability of skill": ".1%"}), "",
+        f"**Probability of backtest overfitting (Bailey, Borwein, Lopez de Prado and Zhu 2017):** the backtest is "
+        f"cut into {c['n_blocks']} blocks; in each of {c['n_splits']:,} splits, half the blocks choose the best "
+        "strategy and the other half test it.", "",
+        f"- PBO = {c['pbo']:.1%}: the share of splits in which the chosen strategy ranks below the median in the test half.",
+        f"- Average information ratio of the chosen strategy: {c['best_in_sharpe_annual']:.2f} where it was chosen, "
+        f"{c['best_out_sharpe_annual']:.2f} in the test half.",
+        f"- Slope of test-half ratio on choosing-half ratio across splits: {c['degradation_slope']:+.2f}.", "",
+        "![Lab Figure 1.5](fig1_5_corrections.png)", "",
         "## Questions to think about", "",
         "Write two or three sentences: does an impressive backtest, on its own, show skill? "
         "Use the numbers above. Then name one piece of information you would ask for before believing a backtest.",
@@ -445,6 +523,7 @@ def parse_args(argv=None):
     ap.add_argument("--split", default=None,
                     help="last month of the backtest, e.g. 1975-12 (default: middle of the sample)")
     ap.add_argument("--window-years", type=int, default=10)
+    ap.add_argument("--pbo-blocks", type=int, default=16, help="Part C: even number of blocks for CSCV")
     ap.add_argument("--nw-lags", type=int, default=None, help="Newey-West lags (default: rule of thumb)")
     ap.add_argument("--seed", type=int, default=2026, help="seed for the random strategies")
     ap.add_argument("--sim-seed", type=int, default=0, help="seed for simulated market data (--source sim)")
@@ -464,22 +543,26 @@ def run(args) -> dict:
     a = part_a(mkt, args.window_years)
     b = part_b(mkt, args.n_strategies, args.split, args.seed, args.nw_lags)
     s = summarize_b(b)
-    c = part_c(b)
+    c = part_c(b, mkt, n_blocks=args.pbo_blocks)
 
     fig_rolling(a, out, simulated)
     fig_histogram(b, s, out, simulated)
     fig_best(mkt, b, s, out, simulated)
     fig_scatter(b, s, out, simulated)
-    fig_search(c, out, simulated)
+    fig_corrections(c, out, simulated)
 
     a["detect"].to_csv(out / "table_years_to_detect.csv", index=False)
     s["top10"].to_csv(out / "table_top10.csv", index=False)
-    c.to_csv(out / "table_search_cost.csv", index=False)
+    c["dsr_table"].to_csv(out / "table_deflated_sharpe.csv", index=False)
     pd.DataFrame({"t_in_sample": b.t_is, "t_out_of_sample": b.t_oos, "alpha_in_sample": b.alpha_is,
                   "alpha_out_of_sample": b.alpha_oos}).to_csv(out / "table_all_strategies.csv",
                                                               index_label="strategy")
     summary = {k: v for k, v in s.items() if k != "top10"}
     summary.update({f"market_{k}": v for k, v in a.items() if k not in ("rolling", "detect")})
+    summary.update({"best_information_ratio": c["best_ir_annual"], "effective_trials": c["effective_trials"],
+                    "dsr_ignoring_search": float(c["dsr_table"]["probability_skill"].iloc[0]),
+                    "dsr_all_trials": float(c["dsr_table"]["probability_skill"].iloc[-1]),
+                    "pbo": c["pbo"], "pbo_splits": c["n_splits"]})
     summary["simulated"] = simulated
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     write_report(out, a, s, c, simulated, args)
@@ -488,6 +571,8 @@ def run(args) -> dict:
     print(f"{s['count_t_above_1_96']} of {s['n_strategies']:,} zero-skill strategies pass t > 1.96 in the backtest "
           f"(about {s['expected_count_t_above_1_96']:.0f} expected by luck)")
     print(f"Best backtest t = {s['best_t_in_sample']:.2f}; after selection t = {s['best_t_out_of_sample']:.2f}")
+    print(f"Deflated Sharpe ratio of the best: {c['dsr_table']['probability_skill'].iloc[0]:.0%} ignoring the "
+          f"search, {c['dsr_table']['probability_skill'].iloc[-1]:.0%} after it; PBO = {c['pbo']:.0%}")
     print(f"Report: {out / 'lab01_report.md'}")
     if simulated:
         print("NOTE: simulated data. These results test the code; they say nothing about real markets.")

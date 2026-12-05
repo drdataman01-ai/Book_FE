@@ -42,7 +42,7 @@ import pandas as pd
 
 from fintest import plots
 from fintest.data import DataUnavailable, load_french_factors, load_french_tables
-from fintest.inference import moments
+from fintest.inference import fama_macbeth, moments
 from fintest.stats import ols_newey_west
 from fintest.vol import load_fred
 
@@ -254,8 +254,15 @@ def part_a(d: dict) -> dict:
                              "sharpe": st["sharpe"], "beta": a1["beta_mkt"], "capm_alpha": a1["alpha_annual"],
                              "capm_t": a1["alpha_t"], "ff4_alpha": a4["alpha_annual"], "ff4_t": a4["alpha_t"]})
             t = pd.DataFrame(rows)
-            slope = np.polyfit(t["beta"], t["mean_excess_annual"], 1)
-            out[(key, w)] = {"table": t, "sml_slope": float(slope[0]), "sml_intercept": float(slope[1])}
+            # Fama and MacBeth (1973): each month, regress the deciles' excess returns on their full-sample betas;
+            # the average slope is the price of beta risk and the average intercept the zero-beta excess return.
+            panel = ex.join(d["mkt"].rename("_mkt"), how="inner").dropna()
+            fm = fama_macbeth(panel[ex.columns].to_numpy(), panel["_mkt"].to_numpy(), ["beta"], nw_lags=0)
+            out[(key, w)] = {"table": t, "sml_slope": float(12 * fm["lambda"][1]),
+                             "sml_intercept": float(12 * fm["lambda"][0]), "sml_t_fm": float(fm["t_fm"][1]),
+                             "sml_t_shanken": float(fm["t_shanken"][1]), "intercept_t_fm": float(fm["t_fm"][0]),
+                             "intercept_t_shanken": float(fm["t_shanken"][0]),
+                             "market_premium_same_sample": float(12 * panel["_mkt"].mean())}
     mkt = d["mkt"].reindex(d["beta"]["vw"].index).dropna()
     return {"sorts": out, "market_premium": 12 * float(mkt.mean()),
             "period": f"{d['beta']['vw'].index[0]} to {d['beta']['vw'].index[-1]}"}
@@ -522,8 +529,10 @@ def write_report(out, d, a, b, c, dd, sim):
     md += ["**What you will explore:** whether low-risk stocks earn more than the CAPM predicts, and how much the answer depends on how the portfolios are built.", "", f"Sample: {a['period']}. Market premium {a['market_premium']:+.1%} a year.", "",
            "## Part A: The security market line", ""]
     for (key, w), v in a["sorts"].items():
-        md += [f"**Sorted on {SORTS[key].lower()}, {'value' if w == 'vw' else 'equal'}-weighted** · slope of average "
-               f"excess return on beta: {v['sml_slope']:+.1%} a year per unit of beta (CAPM: {a['market_premium']:+.1%})",
+        md += [f"**Sorted on {SORTS[key].lower()}, {'value' if w == 'vw' else 'equal'}-weighted** · Fama–MacBeth price "
+               f"of beta {v['sml_slope']:+.1%} a year (t {v['sml_t_fm']:+.2f}; Shanken t {v['sml_t_shanken']:+.2f}) against "
+               f"a market premium of {v['market_premium_same_sample']:+.1%}; zero-beta excess return "
+               f"{v['sml_intercept']:+.1%} (t {v['intercept_t_fm']:+.2f}; the CAPM says zero)",
                "", _md(v["table"].rename(columns={"portfolio": "Decile", "mean_excess_annual": "Mean excess",
                                                     "vol_annual": "Volatility", "sharpe": "Sharpe", "beta": "Beta",
                                                     "capm_alpha": "CAPM α", "capm_t": "t", "ff4_alpha": "4-factor α",

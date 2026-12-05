@@ -19,13 +19,16 @@ WHAT THE LAB DOES
           investor.
   Part D  A natural experiment: the same forecasts evaluated only after 2005,
           the end of Goyal and Welch's original sample.
-  Part E  White's (2000) Reality Check on a simulated universe of technical
-          trading rules with no skill: how good does the best rule look?
+  Part E  The dog that did not bark (Cochrane 2008): annual regressions of
+          returns, dividend growth and the dividend-price ratio itself on
+          the dividend-price ratio, the present-value identity that links
+          them, and a test under the null that returns are unpredictable,
+          which also measures the Stambaugh (1999) bias.
 
 DATA
   Amit Goyal's updated Goyal-Welch data (PredictorData.xlsx, "Monthly"
-  sheet), free from https://sites.google.com/view/agoyal145. Part E needs no
-  market data.
+  sheet), free from https://sites.google.com/view/agoyal145. Part E uses its
+  price index and 12-month dividends at each December.
 
 USAGE
   python lab06.py --data-file data/PredictorData2024.xlsx
@@ -47,7 +50,7 @@ import numpy as np
 import pandas as pd
 
 from fintest import plots
-from fintest.data import DataUnavailable, simulated_daily_market
+from fintest.data import DataUnavailable
 from fintest.forecast import (
     certainty_equivalent,
     clark_west,
@@ -59,7 +62,6 @@ from fintest.forecast import (
     walk_forward,
 )
 from fintest.predictors import PREDICTORS, PUBLICATION_YEAR, load_predictors, simulated_predictors
-from fintest.search import reality_check, rule_positions, rule_universe
 from fintest.stats import ols_newey_west
 
 ROOT = Path(__file__).resolve().parent
@@ -72,15 +74,20 @@ NAMES = list(PREDICTORS)
 
 
 def load(source: str, data_file=None, start: str = "1927-01", end: str | None = None, sim_seed: int = 0) -> pd.DataFrame:
-    """Monthly equity premium (simple, decimal) and the 14 predictors, each dated by when it is known."""
+    """Monthly equity premium (simple, decimal) and the 14 predictors, each dated by when it is known.
+
+    The price index and 12-month dividends are kept in df.attrs["levels"] for Part E.
+    """
     raw = simulated_predictors(seed=sim_seed) if source == "sim" else load_predictors(data_file)
     df = raw[["eqp", "rf"] + NAMES].copy()
+    levels = raw[["price", "d12"]].copy()
     if start:
         df = df.loc[pd.Period(start, "M"):]
     if end:
         df = df.loc[:pd.Period(end, "M")]
     df = df[df["eqp"].notna()].copy()
     df.attrs["simulated"] = raw.attrs.get("simulated", False)
+    df.attrs["levels"] = levels.loc[df.index[0]:df.index[-1]]
     return df
 
 
@@ -233,26 +240,92 @@ def part_d(df: pd.DataFrame, fc: dict, split: str = "2005-01") -> dict:
 # ---------------------------------------------------------------------------
 
 
-def part_e(n_days: int = 6000, n_boot: int = 500, seed: int = 0) -> dict:
-    """A market whose excess return has mean zero and no predictability, so no rule has skill; a universe of
-    long-or-cash moving-average and breakout rules; each rule's return over Treasury bills; White's Reality Check."""
-    mk = simulated_daily_market(n_days=n_days, seed=seed + 11)
-    ex = mk["Mkt-RF"].to_numpy()
-    ex = ex - ex.mean()  # no equity premium: being in the market is worth nothing on average
-    lp = np.cumsum(ex)
-    rules = rule_universe(shorts=(1, 2, 5, 10, 20), longs=(25, 50, 100, 150, 200), breakouts=(10, 20, 50, 100, 200),
-                          bands=(0.0, 0.0025, 0.005, 0.01, 0.015, 0.02, 0.05), holds=(0, 5, 10, 25))
-    pos = rule_positions(lp, rules)
-    P = np.vstack([np.zeros((1, pos.shape[1])), pos[:-1]])
-    d = (P * ex[:, None])[250:]  # excess return over bills while in the market
-    rc = reality_check(d, n_boot=n_boot, seed=seed)
-    T = d.shape[0]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        t_all = d.mean(axis=0) / (d.std(axis=0, ddof=1) / math.sqrt(T))
-    return {"n_rules": len(rules), "n_days": T, "best_rule": rules[rc["best"]].name,
-            "best_excess_annual": rc["best_mean"] * 252, "best_t": rc["best_t"], "p_nominal": rc["p_nominal"],
-            "rules_nominal_5pct": rc["n_nominal_5pct"], "p_reality_check": rc["p_reality_check"],
-            "p_spa": rc["p_spa"], "t_all": t_all[np.isfinite(t_all)]}
+def annual_series(levels: pd.DataFrame) -> pd.DataFrame:
+    """Annual log return r, log dividend growth dd and log dividend-price ratio dp, from December values.
+
+    D is the dividend paid over the calendar year (12-month dividends at December) and P the December price, so
+    r_{t+1} = ln((P_{t+1} + D_{t+1}) / P_t), dd_{t+1} = ln(D_{t+1} / D_t) and dp_t = ln(D_t / P_t).
+    """
+    dec = levels[levels.index.month == 12].dropna()
+    P, D = dec["price"].to_numpy(), dec["d12"].to_numpy()
+    out = pd.DataFrame({"year": dec.index.year, "dp": np.log(D / P)})
+    out["r"] = np.r_[np.nan, np.log((P[1:] + D[1:]) / P[:-1])]
+    out["dd"] = np.r_[np.nan, np.log(D[1:] / D[:-1])]
+    return out.set_index("year")
+
+
+def _ols_slope(y: np.ndarray, x: np.ndarray) -> tuple[float, float, float, float]:
+    """Slope, its OLS t-statistic, R-squared and residual standard deviation (annual data, no overlap)."""
+    X = np.column_stack([np.ones(len(x)), x])
+    b, *_ = np.linalg.lstsq(X, y, rcond=None)
+    e = y - X @ b
+    s2 = e @ e / (len(y) - 2)
+    se = math.sqrt(s2 * np.linalg.inv(X.T @ X)[1, 1])
+    return float(b[1]), float(b[1] / se), float(1 - e.var() / y.var()), float(math.sqrt(s2))
+
+
+def _batch_slopes(Y: np.ndarray, X: np.ndarray) -> np.ndarray:
+    """OLS slopes of each row of Y on the same row of X (rows are simulated samples)."""
+    xm = X - X.mean(axis=1, keepdims=True)
+    return (xm * (Y - Y.mean(axis=1, keepdims=True))).sum(axis=1) / (xm ** 2).sum(axis=1)
+
+
+def part_e(levels: pd.DataFrame, n_sims: int = 20000, seed: int = 0) -> dict:
+    """Cochrane (2008): if returns are not predictable, dividend growth must be. Is it?
+
+    The present-value identity gives b_r - b_d = 1 - rho phi, approximately, where b_r and b_d are the slopes of
+    next year's return and dividend growth on dp and phi is the autocorrelation of dp. Under the null b_r = 0 the
+    lab simulates the first-order VAR with phi and the shock covariance estimated from the data, and asks how often a
+    world with unpredictable returns produces the return and dividend-growth slopes actually seen.
+    """
+    a = annual_series(levels).dropna()
+    dp_lag = annual_series(levels)["dp"].shift(1).loc[a.index].to_numpy()
+    ok = ~np.isnan(dp_lag)
+    a, x = a[ok], dp_lag[ok]
+    r, dd, dp = a["r"].to_numpy(), a["dd"].to_numpy(), a["dp"].to_numpy()
+    T = len(a)
+    rho = 1 / (1 + math.exp(np.mean(np.r_[x[0], dp])))
+    rows = []
+    for name, y in (("Return", r), ("Dividend growth", dd), ("Dividend-price ratio", dp)):
+        b, t, r2, sd = _ols_slope(y, x)
+        rows.append({"dependent": name, "slope": b, "t": t, "r2": r2, "resid_sd": sd})
+    reg = pd.DataFrame(rows)
+    b_r, b_d, phi = reg["slope"].to_numpy()
+    identity = b_r - b_d + rho * phi
+    lr_obs = b_r / (1 - rho * phi)
+
+    # Null: returns unpredictable, so dividend growth carries all the predictability.
+    X = np.column_stack([np.ones(T), x])
+    e_dd = dd - X @ np.linalg.lstsq(X, dd, rcond=None)[0]
+    e_dp = dp - X @ np.linalg.lstsq(X, dp, rcond=None)[0]
+    cov = np.cov(np.vstack([e_dd, e_dp]))
+    phi_null = min(phi, 0.99)
+    b_d_null = rho * phi_null - 1
+    rng = np.random.default_rng(seed)
+    shocks = rng.multivariate_normal(np.zeros(2), cov, size=(n_sims, T + 1))
+    sd_dp = math.sqrt(cov[1, 1] / (1 - phi_null ** 2))
+    xs = np.empty((n_sims, T + 1))
+    xs[:, 0] = rng.standard_normal(n_sims) * sd_dp
+    for t in range(1, T + 1):
+        xs[:, t] = phi_null * xs[:, t - 1] + shocks[:, t, 1]
+    dd_s = b_d_null * xs[:, :-1] + shocks[:, 1:, 0]
+    r_s = dd_s - rho * xs[:, 1:] + xs[:, :-1]  # the identity: r_{t+1} = dd_{t+1} - rho dp_{t+1} + dp_t
+    br_s = _batch_slopes(r_s, xs[:, :-1])
+    bd_s = _batch_slopes(dd_s, xs[:, :-1])
+    phi_s = _batch_slopes(xs[:, 1:], xs[:, :-1])
+    lr_s = br_s / (1 - rho * phi_s)
+    null = pd.DataFrame([
+        {"statistic": "Return slope b_r", "observed": b_r, "mean_under_null": float(br_s.mean()),
+         "share_null_at_least_as_extreme": float((br_s >= b_r).mean())},
+        {"statistic": "Dividend-growth slope b_d", "observed": b_d, "mean_under_null": float(bd_s.mean()),
+         "share_null_at_least_as_extreme": float((bd_s >= b_d).mean())},
+        {"statistic": "Long-run return slope b_r / (1 - rho phi)", "observed": lr_obs,
+         "mean_under_null": float(np.nanmean(lr_s)), "share_null_at_least_as_extreme": float((lr_s >= lr_obs).mean())},
+    ])
+    return {"years": (int(a.index[0]), int(a.index[-1])), "T": T, "rho": rho, "regressions": reg,
+            "identity_sum": identity, "null": null, "b_d_null": b_d_null, "phi_null": phi_null,
+            "stambaugh_bias": float(br_s.mean()), "br_s": br_s, "bd_s": bd_s, "b_r": b_r, "b_d": b_d,
+            "n_sims": n_sims}
 
 
 # ---------------------------------------------------------------------------
@@ -339,20 +412,23 @@ def fig_cer(c, out, sim):
     plt.close(fig)
 
 
-def fig_reality_check(e, out):
-    fig, ax, plt = plots.new_figure(9.0, 4.6)
-    ax.hist(e["t_all"], bins=60, color=plots.INK_3, edgecolor=plots.SURFACE)
-    ax.axvline(1.645, color=plots.RED, linewidth=0.8, linestyle="--")
-    n_sig = int((e["t_all"] > 1.645).sum())
-    ax.text(0.02, 0.95, f"{n_sig} of {e['n_rules']:,} useless rules have t > 1.645\n"
-                        f"Highest average return: {e['best_rule']}, nominal p = {e['p_nominal']:.3f}\n"
-                        f"Reality Check p = {e['p_reality_check']:.2f}, SPA p = {e['p_spa']:.2f}",
-            transform=ax.transAxes, va="top", fontsize=9, color=plots.INK)
-    ax.set_xlabel("t-statistic of each rule's average excess return")
-    plots.titles(fig, "Lab Figure 6.5  Searching many rules with no skill",
-                 f"{e['n_rules']:,} rules on a simulated market with no predictability, {e['n_days']:,} days · dashed "
-                 "line: one-sided 5% cut-off")
-    plots.finish(fig, out / "fig6_5_reality_check.png")
+def fig_cochrane(e, out, sim):
+    fig, ax, plt = plots.new_figure(8.4, 5.2)
+    k = min(len(e["br_s"]), 5000)
+    ax.scatter(e["br_s"][:k], e["bd_s"][:k], s=4, color=plots.INK_3, alpha=0.35, linewidths=0)
+    ax.axvline(e["b_r"], color=plots.BLUE, linewidth=1.2, linestyle=(0, (4, 3)))
+    ax.axhline(e["b_d"], color=plots.ORANGE, linewidth=1.2, linestyle=(0, (4, 3)))
+    ax.scatter([0], [e["b_d_null"]], s=70, marker="x", color=plots.INK, zorder=4)
+    ax.scatter([e["b_r"]], [e["b_d"]], s=70, color=plots.RED, edgecolors=plots.SURFACE, zorder=5)
+    ax.annotate("data", (e["b_r"], e["b_d"]), textcoords="offset points", xytext=(6, 6), fontsize=9, color=plots.INK)
+    ax.annotate("null", (0, e["b_d_null"]), textcoords="offset points", xytext=(6, -12), fontsize=9, color=plots.INK)
+    nl = e["null"].set_index("statistic")["share_null_at_least_as_extreme"]
+    ax.set_xlabel("Slope of next year's return on dp")
+    ax.set_ylabel("Slope of next year's dividend growth on dp")
+    plots.titles(fig, "Lab Figure 6.5  The dog that did not bark",
+                 _sub(sim, f"{e['n_sims']:,} samples of {e['T']} years in which returns are unpredictable · return "
+                           f"slope at least as large in {nl.iloc[0]:.1%}, dividend-growth slope in {nl.iloc[1]:.1%}"))
+    plots.finish(fig, out / "fig6_5_cochrane.png")
     plt.close(fig)
 
 
@@ -403,16 +479,26 @@ def write_report(out, df, a, b, c, d, e, sim, period, oos_start):
            f"## Part D: After {d['split'][:4]}", "",
            _md(d["table"], {"published": _num(".0f"), "r2_oos_before": _num("+.2%"), "r2_oos_after": _num("+.2%"),
                             "cw_p_after": _num(".3f")}), "",
-           f"## Part E: White's Reality Check on {e['n_rules']:,} rules with no skill", "",
-           f"A simulated market with no equity premium and no predictability; each rule is long the market or in bills. "
-           f"Best rule {e['best_rule']}: {e['best_excess_annual']:+.1%} a year over bills, t = {e['best_t']:.2f}, "
-           f"nominal p = {e['p_nominal']:.3f}. {e['rules_nominal_5pct']} rules are 'significant' at 5% on their own. "
-           f"Reality Check p = {e['p_reality_check']:.3f}; SPA p = {e['p_spa']:.3f}.", "",
-           "![Lab Figure 6.5](fig6_5_reality_check.png)", "",
+           f"## Part E: The dog that did not bark, {e['years'][0]}–{e['years'][1]}", "",
+           f"Annual data from each December, {e['T']} years. Regressions on last year's log dividend-price ratio dp "
+           f"(Cochrane 2008); rho = {e['rho']:.4f} is the linearization constant of the present-value identity.", "",
+           _md(e["regressions"], {"slope": _num("+.3f"), "t": _num("+.2f"), "r2": _num(".1%"), "resid_sd": _num(".3f")}),
+           "",
+           f"Identity check: b_r - b_d + rho phi = {e['identity_sum']:.3f} (should be close to 1).", "",
+           f"**Under the null that returns are unpredictable** (b_r = 0, phi = {e['phi_null']:.3f}, so b_d must equal "
+           f"rho phi - 1 = {e['b_d_null']:+.3f}), {e['n_sims']:,} simulated samples:", "",
+           _md(e["null"], {"observed": _num("+.3f"), "mean_under_null": _num("+.3f"),
+                           "share_null_at_least_as_extreme": _num(".1%")}), "",
+           f"The average return slope under the null, {e['stambaugh_bias']:+.3f}, is the Stambaugh (1999) bias: a "
+           "persistent predictor whose shocks move against returns makes the estimated slope too large even when the "
+           "true slope is zero.", "",
+           "![Lab Figure 6.5](fig6_5_cochrane.png)", "",
            "## Questions to think about", "",
            "1. How many predictors were significant in sample, and how many beat the historical mean out of sample?",
            "2. Do the Campbell–Thompson restrictions or the combination recover a gain an investor would value?",
-           "3. Did any predictor keep working after 2005?", ""]
+           "3. Did any predictor keep working after 2005?",
+           "4. In Part E, which is harder to explain under the null: the return slope or the absence of a "
+           "dividend-growth slope? What does that imply for the in-sample case for dp?", ""]
     (out / "lab06_report.md").write_text("\n".join(md))
 
 
@@ -430,7 +516,7 @@ def parse_args(argv=None):
     ap.add_argument("--oos-start", default="1965-01")
     ap.add_argument("--post-split", default="2005-01", help="Part D: first month after the original sample")
     ap.add_argument("--gamma", type=float, default=3.0, help="Part C: risk aversion")
-    ap.add_argument("--n-boot", type=int, default=500, help="Part E: bootstrap samples")
+    ap.add_argument("--n-sims", type=int, default=20000, help="Part E: simulated samples under the null")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--sim-seed", type=int, default=0)
     ap.add_argument("--out", default=str(ROOT / "report"))
@@ -451,21 +537,25 @@ def run(args) -> dict:
     b = part_b(df, fc)
     c = part_c(df, fc, args.gamma)
     d = part_d(df, fc, args.post_split)
-    e = part_e(n_boot=args.n_boot, seed=args.seed)
+    e = part_e(df.attrs["levels"], n_sims=args.n_sims, seed=args.seed)
     fig_in_sample(a, out, sim, period)
     fig_oos(c, out, sim, args.oos_start)
     fig_cumulative(df, b, out, sim)
     fig_cer(c, out, sim)
-    fig_reality_check(e, out)
+    fig_cochrane(e, out, sim)
     a.to_csv(out / "table_in_sample.csv", index=False)
     b["table"].to_csv(out / "table_out_of_sample.csv", index=False)
     c["table"].to_csv(out / "table_remedies.csv", index=False)
     d["table"].to_csv(out / "table_after_2005.csv", index=False)
+    e["regressions"].to_csv(out / "table_cochrane_regressions.csv", index=False)
+    e["null"].to_csv(out / "table_cochrane_null.csv", index=False)
     write_report(out, df, a, b, c, d, e, sim, period, args.oos_start)
     summary = {"simulated": sim, "period": period, "in_sample": a.to_dict(orient="records"),
                "out_of_sample": b["table"].to_dict(orient="records"), "remedies": c["table"].to_dict(orient="records"),
                "after_split": d["table"].to_dict(orient="records"),
-               "reality_check": {k: v for k, v in e.items() if k != "t_all"}}
+               "cochrane": {"years": e["years"], "rho": e["rho"], "regressions": e["regressions"].to_dict(orient="records"),
+                            "identity_sum": e["identity_sum"], "null": e["null"].to_dict(orient="records"),
+                            "stambaugh_bias": e["stambaugh_bias"]}}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     print(f"A  {(a.t_white.abs() > 1.96).sum()} of {len(a)} predictors have |t| > 1.96 in sample")
     bt = b["table"].set_index("predictor")
@@ -476,8 +566,9 @@ def run(args) -> dict:
           f"/yr; with CT restrictions {(ct.loc[NAMES, 'r2_oos_ct'] > 0).sum()} of 14 are positive")
     dt = d["table"].set_index("predictor")
     print(f"D  after {args.post_split[:4]}: {(dt.loc[NAMES, 'r2_oos_after'] > 0).sum()} of 14 positive")
-    print(f"E  best of {e['n_rules']} useless rules: nominal p {e['p_nominal']:.3f}, Reality Check p "
-          f"{e['p_reality_check']:.3f}")
+    nl = e["null"]["share_null_at_least_as_extreme"].to_numpy()
+    print(f"E  b_r {e['b_r']:+.3f}, b_d {e['b_d']:+.3f}; under the null: b_r at least as large {nl[0]:.1%}, "
+          f"b_d at least as large {nl[1]:.1%}")
     print(f"Report: {out / 'lab06_report.md'}")
     if sim:
         print("NOTE: simulated data. These results test the code only.")

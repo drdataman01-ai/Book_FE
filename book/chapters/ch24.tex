@@ -32,7 +32,7 @@ This book has put twenty-three claims on trial\index{claims-on-trial method}. Th
 
 The reasons for the gap are well understood. Original studies often use paid databases, code is rarely published, and a replication that confirms a result is hard to publish. The tools of earlier chapters show why this matters: a result found by searching can be luck (Chapter~\ref{ch:01}), a result built on flawed data can be an artefact (Chapter~\ref{ch:02}), and a result that holds in sample can fail out of sample (Chapter~\ref{ch:06}). Pre-registration\index{pre-registration}, power analysis\index{statistical power} and open code, borrowed from medicine and psychology, are the field's response.
 
-The capstone is also a portfolio piece. A well-documented replication, with code that runs in one command, shows employers and admissions committees exactly how its author works, and it can grow into a paper or a dissertation chapter. The chapter's first sections give the research-design tools a replication needs: testable hypotheses, benchmarks, power, pre-registration, robustness and critical reading. The remaining sections turn them into a project. Its lab, in Section~\ref{sec:24-lab}, provides a project template, and its worked example replicates Jegadeesh and Titman (1993), the momentum paper of Chapter~\ref{ch:04}, on its original 1965--1989 sample with free data, in order to show every step: reproducing the published numbers, explaining any differences, and extending the test to new data.
+The capstone is also a portfolio piece. A well-documented replication, with code that runs in one command, shows employers and admissions committees exactly how its author works, and it can grow into a paper or a dissertation chapter. The chapter's first sections give the research-design tools a replication needs: testable hypotheses, benchmarks, power, pre-registration, robustness and critical reading. The remaining sections turn them into a project. Its lab, in Section~\ref{sec:24-lab}, provides a project template, and its worked example replicates the Halloween effect of Bouman and Jacobsen (2002), the claim that stocks earn more from November to April than from May to October, on its original 1970--1998 sample with free data, in order to show every step: reproducing the published numbers, explaining any differences, and extending the test to new data. The example was chosen because no other lab in the book tests it.
 
 By the end of the capstone you will have:
 
@@ -176,12 +176,12 @@ The plan must be fixed in a way others can verify. A commit to a public reposito
 
 Every empirical study involves choices that are individually reasonable: the sample start, the breakpoints, the weighting, the treatment of outliers, the holding period. Gelman and Loken (2014) called the result a ``garden of forking paths'': even a researcher who runs only one analysis may have chosen it after seeing the data, and the reported p-value no longer means what it says.
 
-Lab~\ref{ch:24} makes the problem concrete. A signal that is pure noise is tested in 36 reasonable ways (three sample starts, three portfolio cuts, two weightings, two treatments of January), 300 times over. The pre-chosen specification is significant in about 4\% of studies, close to the nominal 5\%. At least one of the 36 specifications is significant in about 39\%. A researcher who reports the best of 36 has close to a two-in-five chance of a false discovery.
+The danger is the one Chapter~\ref{ch:01} measured for trading strategies: when many versions are tried and the best is reported, the reported result is the luckiest of many draws. Here the versions are not different strategies but different ways of testing the same claim, and the researcher may not even be aware of having chosen among them. The remedy is to show every reasonable version at once and to test them together.
 
 The remedy is to report the whole grid, not only the preferred specification:
 
 \begin{itemize}
-  \item A \textbf{specification curve}\index{specification curve|textbf} (Simonsohn, Simmons and Nelson 2020) plots the estimate for every reasonable specification, sorted by size, with the choices shown underneath. Lab~\ref{ch:24} draws one for the size effect\index{size premium} across 36 specifications.
+  \item A \textbf{specification curve}\index{specification curve|textbf} (Simonsohn, Simmons and Nelson 2020) plots the estimate for every reasonable specification, sorted by size, with the choices shown underneath. Its authors also proposed a test of the whole curve: impose the null on the data, re-run every specification many times, and ask how often a world without the effect produces a curve as strong as the real one. Lab~\ref{ch:24} draws a curve for the Halloween effect\index{Halloween effect} across 36 specifications and applies this test.
   \item Report the share of specifications that are significant and the range of estimates, and say which specification was pre-registered as primary.
   \item If results depend on one choice, say so and explain why that choice is right.
 \end{itemize}
@@ -448,37 +448,36 @@ Before submitting, check each outlet's policy on replications and on code and da
 \label{sec:24-lab}
 
 \begin{callout}
-\textbf{Lab~\ref{ch:24} at a glance.} \emph{Purpose:} a project template that builds pre-registration, logging, comparison with the original and a report draft into every replication. \emph{Data:} for the worked example, 10 Portfolios Formed on Prior (12-2) Return from the Kenneth R. French Data Library; for your own project, whatever your claim needs. \emph{Code:} \texttt{python lab24.py new} creates a project; \texttt{python lab24.py demo} builds and runs the worked example.
+\textbf{Lab~\ref{ch:24} at a glance.} \emph{Purpose:} a project template that builds pre-registration, logging, comparison with the original and a report draft into every replication. \emph{Data:} for the worked example, the monthly market factor from the Fama/French 3 Factors file of the Kenneth R. French Data Library; for your own project, whatever your claim needs. \emph{Code:} \texttt{python lab24\_capstone.py new} creates a project; \texttt{python lab24\_capstone.py demo} builds and runs the worked example.
 \end{callout}
 
 \subsection*{Planning tools: power and pre-registration}
 \label{sec:24-planning-lab}
 
 \begin{callout}
-\textbf{Planning tools at a glance.} \emph{Question:} how much data does a claim need, how many false discoveries do forking paths create, and how is a plan frozen before the test? \emph{Data:} Portfolios Formed on Size from the Kenneth R. French Data Library\index{Kenneth French data library}, for Part C; the other parts need no market data. \emph{Code:} runs as a script (\texttt{python lab24.py}, or \texttt{python lab24.py -{}-claim-file my\_claim.json -{}-expected-sharpe 0.4} for your own claim) or as a notebook (\texttt{lab24\_walkthrough.ipynb}), using the design tools of the book's \texttt{fintest} module.
+\textbf{Planning tools at a glance.} \emph{Question:} how much data does a claim need, can the years since publication find the effect again, how much do research choices move the answer, and how is a plan frozen before the test? \emph{Data:} the monthly Fama/French 3 Factors from the Kenneth R. French Data Library\index{Kenneth French data library}, for Part C; the other parts need no market data. \emph{Code:} runs as a script (\texttt{python lab24.py}, or \texttt{python lab24.py -{}-claim-file my\_claim.json -{}-expected-sharpe 0.4} for your own claim) or as a notebook (\texttt{lab24\_walkthrough.ipynb}), using the design tools of the book's \texttt{fintest} module.
 \end{callout}
 
 The lab has five parts:
 
 \begin{itemize}
   \item \textbf{Part A, power for returns.} It computes the years of data needed to detect Sharpe ratios from 0.2 to 1.0 at $t = 1.96$ and $t = 3.0$, and checks the formula by simulation, first with normal returns and then with fat tails (Student-$t$ with 4 degrees of freedom) and autocorrelation of 0.15 (Lab Figure~\ref{ch:24}.1).
-  \item \textbf{Part B, predictability and multiple testing\index{multiple testing}.} It computes the months needed to detect an $R^2$ from 0.2\% to 10\%, and the Bonferroni t-threshold as the number of tests grows from 1 to 1,000 (Lab Figure~\ref{ch:24}.2).
-  \item \textbf{Part C, forking paths.} It draws a specification curve for the size effect, smallest minus largest size portfolio, across 36 combinations of research choices (Lab Figure~\ref{ch:24}.3). It also tests a pure-noise signal in the same 36 ways, 300 times (Lab Figure~\ref{ch:24}.4).
+  \item \textbf{Part B, predictability and the power of a replication.} It computes the months needed to detect an $R^2$ from 0.2\% to 10\%. It then asks whether the years since publication are enough to find the effect again: for published Sharpe ratios from 0.2 to 1.0, it computes the chance that the post-publication sample gives $t > 1.96$ if the full effect remains, and if only half remains, which is roughly what McLean and Pontiff (2016) found on average (Lab Figure~\ref{ch:24}.2). A replication with low power cannot tell a vanished effect from a surviving one, so a student should know this number before starting.
+  \item \textbf{Part C, forking paths.} It draws a specification curve for the Halloween effect, the November-to-April average market return minus the May-to-October average, across 36 combinations of research choices: three sample starts (1926, 1963 and 2003, the first full year after publication), three definitions of the winter half (November--April, October--March and December--May), January included or excluded, and the most extreme 1\% of months at each end kept or winsorized (Lab Figure~\ref{ch:24}.3). It then tests the whole curve as Simonsohn, Simmons and Nelson (2020) propose. The months within each year are shuffled 300 times, which removes any seasonal pattern while keeping each year's level and volatility, and all 36 specifications are re-run each time. The test reports how often the shuffled data give as many significant specifications, and as large a median estimate, as the real data (Lab Figure~\ref{ch:24}.4).
   \item \textbf{Part D, Bayesianized p-values.} It tabulates the lowest probability that the null is true for t-statistics from 1.96 to 4 and prior odds from 1:1 to 99:1 against (Lab Figure~\ref{ch:24}.5).
-  \item \textbf{Part E, pre-registration.} It writes \texttt{preregistration.md} for the size effect as an example, or for the reader's own claim supplied as a JSON file, with the power analysis filled in and a SHA-256 hash appended.
+  \item \textbf{Part E, pre-registration.} It writes \texttt{preregistration.md} for the Halloween effect as an example, or for the reader's own claim supplied as a JSON file, with the power analysis filled in and a SHA-256 hash appended.
 \end{itemize}
 
-\textbf{What the run shows.} Parts A, B, D and E do not depend on market data, and their results are exact or simulated by design. Part C was run with simulated size portfolios.
+\textbf{What the run shows.} Parts A, B, D and E do not depend on market data, and their results are exact or simulated by design. Part C was tested on a simulated market with a winter premium built in, where the curve was mostly significant and no shuffle matched it; with real data, the reader should look at how the curve changes with the start date, and in particular whether the post-2003 specifications still show the effect.
 
 \begin{itemize}
   \item The power table is the one shown in Section~\ref{sec:24-power}. Simulation confirmed about 80\% power at the computed sample sizes with normal returns. With fat tails and autocorrelation, the naive t-test's rejection rate fell to 76\% to 78\%.
-  \item The pure-noise signal was significant in 4.0\% of studies in the pre-chosen specification and in 38.7\% somewhere among the 36 specifications.
-  \item In the simulated size portfolios, the 36 estimates of the size effect ranged from $-2.1\%$ to $+5.3\%$ a year, and 10 of the 36 were significant. Which result a researcher reported would depend on which path they took.
+  \item With a published Sharpe ratio of 0.3 and about 23 years since publication, the replication finds the full effect at $t > 1.96$ only about 30\% of the time, and half of the effect only about 11\% of the time.
   \item At $t = 1.96$, the lowest probability that the null is true was 13\% with even prior odds, 37\% with odds of 4:1 against and 57\% with odds of 9:1 against.
 \end{itemize}
 
 
-\textbf{Creating a project.} \texttt{python lab24.py new} creates a replication project with a fixed structure:
+\textbf{Creating a project.} \texttt{python lab24\_capstone.py new} creates a replication project with a fixed structure:
 
 \begingroup
 \small
@@ -516,7 +515,7 @@ Path & Purpose \\
 
 Each statistic in \texttt{original.json} is compared with the replication on the original sample and labelled as in Figure~\ref{fig:24-status}: a match (within the tolerance, by default 15\%), same sign but different size, different sign, or not reproduced. The project as a whole is then labelled reproduced, partly reproduced or not reproduced.
 
-\textbf{The worked example.} \texttt{python lab24.py demo} builds and runs a worked example: momentum, measured as the winners-minus-losers return from the Kenneth R. French Data Library's portfolios formed on prior 12-month returns. It freezes a pre-registration and replicates on a 1965--1989 sample. It then extends to the period after 1993, the year Jegadeesh and Titman\index{Jegadeesh and Titman}'s study was published, with trading costs of 0, 25 and 50 basis points, and writes the report draft. The worked example's \texttt{original.json} contains example values, not the numbers of any paper; a real project replaces them with the published statistics.
+\textbf{The worked example.} \texttt{python lab24\_capstone.py demo} builds and runs a worked example: the Halloween effect of Bouman and Jacobsen (2002)\index{Halloween effect}, measured as the return of a strategy that holds the U.S. market, in excess of Treasury bills, from November to April and sells it short from May to October, so that its average return is half the gap between the two halves of the year. It freezes a pre-registration and replicates on January 1970 to August 1998, the period the paper studied. It then extends to the period from January 2003, after the paper appeared in December 2002, with trading costs of 0, 25 and 50 basis points for the two switches a year, and writes the report draft. The worked example's \texttt{original.json} contains example values, not the numbers of any paper; a real project replaces them with the published statistics.
 
 \textbf{What the run shows.} The template was run end to end on simulated data. The pre-registration was frozen and verified, the log recorded five steps with input fingerprints, the comparison and extension tables were filled into the report, re-freezing the plan was refused, and the project's own test passed. On simulated data the example statistics matched within tolerance; on real data the comparison will depend on the numbers entered from the paper.
 

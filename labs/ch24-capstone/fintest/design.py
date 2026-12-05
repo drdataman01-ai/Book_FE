@@ -104,37 +104,32 @@ def specification_grid(func, grid: dict) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("estimate").reset_index(drop=True)
 
 
-def noise_grid_experiment(n_months: int = 720, n_assets: int = 100, n_trials: int = 300, seed: int = 0) -> dict:
-    """Researchers test a signal that is pure noise, under 36 specifications: 3 sample starts x 3 portfolio cuts
-    (tercile, quintile, decile) x 2 weightings (equal, by a random 'size') x 2 January treatments. Returns the share of
-    trials in which the pre-chosen specification is significant, and in which at least one specification is."""
+def specification_null(build, grid: dict, data: pd.DataFrame, n_perm: int = 300, seed: int = 0,
+                       t_crit: float = 1.96) -> dict:
+    """Inference for a whole specification curve (Simonsohn, Simmons and Nelson 2020).
+
+    build(data) must return the function passed to specification_grid. Under the null, the rows of `data` (a
+    monthly DataFrame with a PeriodIndex) are shuffled within each calendar year, which removes any seasonal or
+    within-year pattern but keeps each year's level and volatility. For each shuffle the whole grid is re-run.
+    Returns, for every shuffle, the number of specifications with t > t_crit and the median estimate, and the share
+    of shuffles at least as extreme as the real data.
+    """
     rng = np.random.default_rng(seed)
-    pre, any_sig, max_t = [], [], []
-    starts = (0, n_months // 3, n_months // 2)
-    for _ in range(n_trials):
-        R = 0.01 + 0.06 * rng.standard_normal((n_months, n_assets))
-        sig = rng.standard_normal((n_months, n_assets))           # the 'signal': unrelated to future returns
-        size = np.exp(rng.normal(0, 1.5, n_assets))
-        jan = (np.arange(n_months) % 12) == 0
-        ts = []
-        for s0 in starts:
-            for q in (3, 5, 10):
-                for vw in (False, True):
-                    for nojan in (False, True):
-                        rank = sig[s0:-1].argsort(1).argsort(1) / (n_assets - 1)
-                        hi, lo = rank >= 1 - 1 / q, rank < 1 / q
-                        w = size if vw else np.ones(n_assets)
-                        rr = R[s0 + 1:]
-                        lh = (rr * hi * w).sum(1) / (hi * w).sum(1) - (rr * lo * w).sum(1) / (lo * w).sum(1)
-                        if nojan:
-                            lh = lh[~jan[s0 + 1:]]
-                        ts.append(lh.mean() / (lh.std(ddof=1) / math.sqrt(len(lh))))
-        ts = np.array(ts)
-        pre.append(abs(ts[0]) > 1.96)
-        any_sig.append((np.abs(ts) > 1.96).any())
-        max_t.append(np.abs(ts).max())
-    return {"pre_specified_rate": float(np.mean(pre)), "any_spec_rate": float(np.mean(any_sig)),
-            "max_abs_t": np.array(max_t), "n_specs": 36, "n_trials": n_trials}
+    real = specification_grid(build(data), grid)
+    n_sig_real = int((real["t"] > t_crit).sum())
+    med_real = float(real["estimate"].median())
+    years = data.index.year
+    groups = [np.flatnonzero(years == y) for y in np.unique(years)]
+    n_sig, med = np.empty(n_perm, dtype=int), np.empty(n_perm)
+    for i in range(n_perm):
+        order = np.concatenate([rng.permutation(g) for g in groups])
+        shuffled = pd.DataFrame(data.to_numpy()[order], index=data.index, columns=data.columns)
+        sp = specification_grid(build(shuffled), grid)
+        n_sig[i] = int((sp["t"] > t_crit).sum())
+        med[i] = float(sp["estimate"].median())
+    return {"real": real, "n_sig_real": n_sig_real, "median_real": med_real, "n_sig_null": n_sig,
+            "median_null": med, "p_n_sig": float((n_sig >= n_sig_real).mean()),
+            "p_median": float((med >= med_real).mean()), "n_perm": n_perm, "n_specs": len(real)}
 
 
 # ---------------------------------------------------------------------------

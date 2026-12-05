@@ -70,11 +70,27 @@ def test_empirical_bayes_shrinks_noisy_estimates_more():
     assert abs(eb["post_mean"][1] - eb["mu0"]) < abs(m[1] - eb["mu0"])
 
 
-def test_selection_creates_apparent_decay():
+def test_us_versus_international_recovers_known_decay():
     import lab16
+    from fintest.anomalies import JKP_PUB_YEARS, simulated_global
 
-    e = lab16.part_e(seed=1, n_signals=120).set_index("true_post_publication_decay")
-    assert e.loc[0.0, "measured_post_pub_change"] < -0.1  # no true decay, yet returns appear to fall
+    us, intl = simulated_global(seed=3, us_decay=0.6, intl_decay=0.0)
+    e = lab16.part_e(us, intl, JKP_PUB_YEARS)["table"].set_index("sample")
+    assert e.loc["United States, full sample", "proportional_change"] < -0.3
+    assert abs(e.loc["Other markets", "proportional_change"]) < 0.3
+
+
+def test_jkp_reader(tmp_path=None):
+    from fintest.anomalies import read_jkp_factors
+
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "usa.csv"
+        p.write_text("location,name,freq,weighting,direction,n_stocks,n_stocks_min,date,ret\n"
+                     "usa,be_me,monthly,vw_cap,1,1000,100,1990-01-31,0.012\n"
+                     "usa,be_me,monthly,vw_cap,1,1000,100,1990-02-28,-0.004\n")
+        df = read_jkp_factors(p)
+        assert list(df.columns) == ["location", "name", "date", "ret"]
+        assert str(df["date"].iloc[1]) == "1990-02" and abs(df["ret"].iloc[0] - 0.012) < 1e-12
 
 
 def test_full_lab_runs_on_simulated_data():

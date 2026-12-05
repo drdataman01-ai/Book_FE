@@ -197,3 +197,128 @@ def simulated_anomalies(n_signals: int = 200, share_true: float = 0.3, true_mean
     doc = pd.DataFrame(docs).rename(columns={"Acronym": "signal", "Year": "pub_year", "SampleStartYear": "sample_start",
                                              "SampleEndYear": "sample_end"}).set_index("signal")
     return ret, doc, np.array(truth)
+
+
+# ---------------------------------------------------------------------------
+# U.S. versus international decay (Jacobs and Mueller 2020) with JKP factor data
+# ---------------------------------------------------------------------------
+
+# A starter list of publication years for factors in the Jensen-Kelly-Pedersen (JKP) data, keyed by the JKP factor
+# name. Each year is that of the paper JKP's documentation cites for the factor. Check the names against the JKP
+# documentation for the version you download, and supply a fuller list with a CSV (name, pub_year) if you wish.
+JKP_PUB_YEARS = {
+    "ni_me": 1977,           # earnings-to-price, Basu (1977)
+    "market_equity": 1981,   # size, Banz (1981)
+    "be_me": 1985,           # book-to-market, Rosenberg, Reid and Lanstein (1985)
+    "ret_60_12": 1985,       # long-term reversal, De Bondt and Thaler (1985)
+    "ret_1_0": 1990,         # short-term reversal, Jegadeesh (1990)
+    "ret_12_1": 1993,        # momentum, Jegadeesh and Titman (1993)
+    "ret_6_1": 1993,         # momentum, Jegadeesh and Titman (1993)
+    "oaccruals_at": 1996,    # accruals, Sloan (1996)
+    "sale_me": 1996,         # sales-to-price, Barbee, Mukherji and Raines (1996)
+    "o_score": 1998,         # distress, Dichev (1998)
+    "turnover_126d": 1998,   # share turnover, Datar, Naik and Radcliffe (1998)
+    "dsale_dinv": 1998,      # sales growth minus inventory growth, Abarbanell and Bushee (1998)
+    "f_score": 2000,         # Piotroski (2000)
+    "ami_126d": 2002,        # illiquidity, Amihud (2002)
+    "noa_at": 2004,          # net operating assets, Hirshleifer, Hou, Teoh and Zhang (2004)
+    "ivol_capm_21d": 2006,   # idiosyncratic volatility, Ang, Hodrick, Xing and Zhang (2006)
+    "at_gr1": 2008,          # asset growth, Cooper, Gulen and Schill (2008)
+    "chcsho_12m": 2008,      # net share issuance, Pontiff and Woodgate (2008)
+    "seas_1_1an": 2008,      # return seasonality, Heston and Sadka (2008)
+    "rmax1_21d": 2011,       # maximum daily return, Bali, Cakici and Whitelaw (2011)
+    "resff3_12_1": 2011,     # residual momentum, Blitz, Huij and Martens (2011)
+    "gp_at": 2013,           # gross profitability, Novy-Marx (2013)
+    "emp_gr1": 2014,         # hiring rate, Belo, Lin and Bazdresch (2014)
+    "betabab_1260d": 2014,   # betting against beta, Frazzini and Pedersen (2014)
+    "cop_at": 2016,          # cash-based operating profitability, Ball, Gerakos, Linnainmaa and Nikolaev (2016)
+    "qmj": 2019,             # quality minus junk, Asness, Frazzini and Pedersen (2019)
+}
+
+
+def read_jkp_factors(paths) -> pd.DataFrame:
+    """Long-short factor returns from one or more JKP factor files (CSV, or the zipped CSV the site serves).
+
+    Each file has the columns location, name, freq, weighting, direction, n_stocks, n_stocks_min, date and ret.
+    Returns a long DataFrame with columns location, name, date (monthly Period) and ret (decimal).
+    """
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    frames = []
+    for path in paths:
+        p = Path(path)
+        if not p.exists():
+            raise DataUnavailable(f"File not found: {p}. Download factor returns from https://jkpfactors.com.")
+        df = pd.read_csv(p)
+        df.columns = [c.strip().lower() for c in df.columns]
+        need = {"name", "date", "ret"}
+        if not need <= set(df.columns):
+            raise DataUnavailable(f"{p.name} is missing columns {sorted(need - set(df.columns))}; found {list(df.columns)}")
+        if "location" not in df.columns:
+            df["location"] = p.stem
+        df = df[["location", "name", "date", "ret"]].dropna()
+        df["date"] = pd.to_datetime(df["date"]).dt.to_period("M")
+        frames.append(df)
+    out = pd.concat(frames, ignore_index=True)
+    if out["ret"].abs().median() > 0.2:  # percent
+        out["ret"] = out["ret"] / 100.0
+    return out
+
+
+def read_pub_years(path) -> dict:
+    """Publication years from a CSV with columns name and pub_year (or year)."""
+    df = pd.read_csv(path)
+    df.columns = [c.strip().lower() for c in df.columns]
+    ycol = "pub_year" if "pub_year" in df.columns else "year"
+    return {str(n): int(y) for n, y in zip(df["name"], df[ycol]) if pd.notna(y)}
+
+
+def post_publication_change(panel: pd.DataFrame, pub_years: dict) -> dict:
+    """Pooled regression of factor returns on a post-publication indicator with a fixed effect per series.
+
+    panel: long DataFrame (location, name, date, ret). Each (location, name) pair is one series with its own
+    intercept, so the coefficient compares each series with its own pre-publication average. Standard errors are
+    clustered by month. The proportional change divides the coefficient by the average pre-publication return of
+    the series that have both pre- and post-publication months, as McLean and Pontiff (2016) and Jacobs and
+    Mueller (2020) report it.
+    """
+    df = panel[panel["name"].isin(pub_years)].copy()
+    if df.empty:
+        return {"n_series": 0}
+    df["post"] = (df["date"].dt.year > df["name"].map(pub_years)).astype(float)
+    key = df["location"].astype(str) + "|" + df["name"].astype(str)
+    df["key"] = key
+    both = df.groupby("key")["post"].agg(["min", "max"])
+    keep = both.index[(both["min"] == 0) & (both["max"] == 1)]
+    df = df[df["key"].isin(keep)]
+    if df.empty:
+        return {"n_series": 0}
+    y = df["ret"] - df.groupby("key")["ret"].transform("mean")
+    x = df["post"] - df.groupby("key")["post"].transform("mean")
+    b = float((x * y).sum() / (x * x).sum())
+    e = y - b * x
+    g = (x * e).groupby(df["date"]).sum()
+    se = math.sqrt(float((g ** 2).sum())) / float((x * x).sum())
+    pre_mean = float(df.loc[df["post"] == 0, "ret"].mean())
+    post_mean = float(df.loc[df["post"] == 1, "ret"].mean())
+    return {"n_series": int(df["key"].nunique()), "n_factors": int(df["name"].nunique()), "n_obs": len(df),
+            "start": str(df["date"].min()), "end": str(df["date"].max()), "pre_mean": pre_mean,
+            "post_mean": post_mean, "coef": b, "t": b / se if se > 0 else float("nan"),
+            "proportional_change": b / pre_mean if pre_mean else float("nan"), "factors": sorted(df["name"].unique())}
+
+
+def simulated_global(seed: int = 0, us_decay: float = 0.5, intl_decay: float = 0.0) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Fake JKP-style factor returns for the U.S. (from 1963) and three other markets (from 1990), with a known
+    proportional fall after publication in each. FOR TESTING AND TEACHING ONLY."""
+    rng = np.random.default_rng(seed)
+    rows_us, rows_intl = [], []
+    for name, year in JKP_PUB_YEARS.items():
+        mu = 0.004
+        for loc, start, decay, rows in (("usa", "1963-07", us_decay, rows_us), ("jpn", "1990-07", intl_decay, rows_intl),
+                                        ("gbr", "1990-07", intl_decay, rows_intl),
+                                        ("deu", "1990-07", intl_decay, rows_intl)):
+            idx = pd.period_range(start, "2024-12", freq="M")
+            r = mu + 0.03 * rng.standard_normal(len(idx))
+            r[idx.year > year] -= decay * mu
+            rows.append(pd.DataFrame({"location": loc, "name": name, "date": idx, "ret": r}))
+    return pd.concat(rows_us, ignore_index=True), pd.concat(rows_intl, ignore_index=True)
