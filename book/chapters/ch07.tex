@@ -158,7 +158,7 @@ RiskMetrics set $\lambda = 0.94$ for daily data. Yesterday's squared return gets
     {sqrt(1 + (x>10.5)*(x<32.5)*24/22)};
   \addlegendentry{22-day window, equal weights}
   % Annotations
-  \draw[densely dotted] (axis cs:10,0.9) -- (axis cs:10,1.64)
+  \draw[densely dotted] (axis cs:10,0.9) -- (axis cs:10,1.80)
     node[above, font=\small] {one 5\% move};
   \draw[-stealth, thin] (axis cs:38,1.32)
     node[above, font=\small] {shock leaves the window}
@@ -222,7 +222,12 @@ In plain words, a GARCH forecast jumps after a big day and then drifts back towa
 \textbf{EWMA as a special case.} Setting $\omega = 0$, $\alpha = 1 - \lambda$ and $\beta = \lambda$ turns GARCH into EWMA. Its persistence is then exactly 1, so there is no long-run level to return to, and an EWMA forecast stays where it is no matter how far ahead you look.
 \end{technote}
 
-\textbf{Falls matter more than rises.} In stock markets, a fall tends to raise volatility more than a rise of the same size. This asymmetry is called the \term{leverage effect}\index{leverage effect|textbf}. \term{GJR-GARCH}\index{GARCH!GJR|textbf} captures it by adding one term to the equation, $\gamma\,r^2_{t-1}\,\mathbf{1}[r_{t-1} < 0]$. The indicator $\mathbf{1}[r_{t-1} < 0]$ equals 1 after a down day and 0 otherwise, so the extra term $\gamma$ applies only after falls.
+\textbf{Falls matter more than rises.} In stock markets, a fall tends to raise volatility more than a rise of the same size. This asymmetry is called the \term{leverage effect}\index{leverage effect|textbf}. \term{GJR-GARCH}\index{GARCH!GJR|textbf} (Glosten, Jagannathan and Runkle 1993) captures it by adding one term to Equation~\eqref{eq:10-garch}:
+\begin{equation}
+  \sigma^2_t = \omega + \alpha\,r^2_{t-1} + \gamma\,r^2_{t-1}\,\mathbf{1}[r_{t-1} < 0] + \beta\,\sigma^2_{t-1}.
+  \label{eq:10-gjr}
+\end{equation}
+The indicator $\mathbf{1}[r_{t-1} < 0]$ equals 1 after a down day and 0 otherwise, so the extra coefficient $\gamma$ applies only after falls. After a fall, yesterday's squared return enters with weight $\alpha + \gamma$; after a rise, with weight $\alpha$ alone.
 
 \textbf{Estimation.} The parameters are estimated by \term{maximum likelihood}\index{maximum likelihood|textbf}, which chooses the values that make the observed returns most probable under the model.
 
@@ -342,7 +347,7 @@ Implied volatility has one important bias. In plain words, the VIX tends to run 
   % Events
   \node[left,  font=\small, align=right] at (axis cs:2008.7,81) {Global financial\\crisis, 2008};
   \node[right, font=\small, align=left]  at (axis cs:2020.4,83) {COVID-19,\\2020};
-  \node[above, font=\small] at (axis cs:1998.75,45) {LTCM};
+  \node[above left, font=\small, inner xsep=1pt] at (axis cs:1998.75,40) {LTCM};
   \node[above, font=\small] at (axis cs:2001.7,43) {9/11};
   \node[above, font=\small] at (axis cs:2011.6,48) {Euro crisis};
   \node[above, font=\small] at (axis cs:2025.27,52) {Tariffs};

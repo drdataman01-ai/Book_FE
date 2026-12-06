@@ -118,7 +118,7 @@ For a normal distribution\index{distribution!normal}, $\mathrm{ES} = \sigma\,\ph
 
   % 99% ES: label sits to the left of its line
   \draw[thick, dashed] (axis cs:-2.67,0) -- (axis cs:-2.67,0.13);
-  \node[anchor=east, align=right, font=\small] at (axis cs:-0.7,0.13)
+  \node[anchor=east, align=right, font=\small, xshift=-0.3cm] at (axis cs:-0.7,0.13)
     {\textbf{99\% ES = 2.67 s.d.}\\average loss\\on those days};
 \end{axis}
 \end{tikzpicture}%
@@ -134,7 +134,24 @@ A bank cannot always sell a losing position in a day. Large or illiquid position
 
 The rule assumes that today's volatility will last for the whole horizon, but volatility mean-reverts (Chapter~\ref{ch:07}). After a shock, volatility is likely to fall, so the rule overstates the 10-day risk. After a calm period, volatility is likely to rise, so the rule understates it. The second error is the dangerous one. A 10-day VaR scaled from a quiet year looks lowest just before risk returns, as it did for many banks in early 2007.
 
-\textbf{Worked example.} A \$10 million position in a stock index has a daily volatility of 1.2\%. Its normal 99\% one-day VaR is $2.326 \times 1.2\% \times \$10\text{m} \approx \$279{,}000$, and its 99\% ES is $2.665 \times 1.2\% \times \$10\text{m} \approx \$320{,}000$. Its 97.5\% ES is about \$281{,}000, almost the same as the 99\% VaR, which is why regulators chose 97.5\% when they moved from VaR to ES: the new measure kept capital at about the same level while capturing the size of tail losses. By the square-root rule, its 10-day 99\% VaR is $\sqrt{10} \times \$279{,}000 \approx \$883{,}000$.
+\textbf{Worked example.} A \$10 million position in a stock index has a daily volatility of 1.2\%. Table~\ref{tab:11-worked} applies the normal formulas to it. The 97.5\% ES is almost the same as the 99\% VaR, which is why regulators chose 97.5\% when they moved from VaR to ES: the new measure kept capital at about the same level while capturing the size of tail losses. The 10-day figure uses the square-root rule.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Risk measures for a \$10 million index position with a daily volatility of 1.2\%, assuming normal returns.}
+\label{tab:11-worked}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Measure & Calculation & Value \\
+\midrule
+99\% one-day VaR & $2.326 \times 1.2\% \times \$10\text{m}$ & \$279{,}000 \\
+99\% one-day ES & $2.665 \times 1.2\% \times \$10\text{m}$ & \$320{,}000 \\
+97.5\% one-day ES & $2.338 \times 1.2\% \times \$10\text{m}$ & \$281{,}000 \\
+99\% ten-day VaR & $\sqrt{10} \times \$279{,}000$ & \$883{,}000 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{When diversification raises VaR}
 

@@ -35,7 +35,7 @@ The answer has large practical consequences. It decides what counts as skill whe
 
 The question of this chapter is therefore: \textbf{can additional factors such as size and value explain differences in portfolio returns that beta cannot, and how high a bar must a new factor clear when many candidate factors have been tried?}
 
-The chapter is built around Fama and French (1993, 2015), who showed that size, value, profitability and \term{investment factors} explain differences in returns that beta alone cannot. It also draws on Harvey, Liu and Zhu (2016), who warn that testing hundreds of candidate factors produces false discoveries. The lab in Section~\ref{sec:04-lab} estimates the Fama--French (1993) time-series regressions on the current version of their 25 size and book-to-market portfolios, in order to see how much better the added factors explain returns than the CAPM, and then tests eight published factors against one another, in order to see which of them still add anything once the others are known.
+The chapter is built around Fama and French (1993, 2015), who showed that size, value, profitability and \term{investment factors} explain differences in returns that beta alone cannot. It also draws on Barillas and Shanken (2018), who showed how to tell whether a factor adds anything to the others. The lab in Section~\ref{sec:04-lab} estimates the Fama--French (1993) time-series regressions on the current version of their 25 size and book-to-market portfolios, in order to see how much better the added factors explain returns than the CAPM, and then tests eight published factors against one another, in order to see which of them still add anything once the others are known.
 
 
 In the lab you will estimate the main regressions of Fama and French (1993), decompose the risk of their 25 classic portfolios, measure the stylized facts of returns on real data, compute the portfolios' alphas under four standard error methods, and run a controlled experiment showing how overlapping long-horizon regressions find predictability that is not there.
@@ -301,67 +301,10 @@ The decomposition gives the regression's $R^2$ a direct economic meaning. The sh
 
 The CAPM implies that a stock's expected return depends not on its total volatility, but on how sensitive it is to movements in the overall market. In practice, the CAPM provides a benchmark for the required return on investments, and it is used to estimate companies' cost of equity, to evaluate portfolio performance and to make capital budgeting decisions.
 
-Empirical tests, however, show that the model fits the data less well than its influence suggests. If the CAPM were right, average returns would rise with beta along a straight line through the market portfolio, called the \term{security market line}\index{security market line|textbf}. Black, Jensen and Scholes (1972) found that the line starts above the risk-free rate and rises less steeply than the market's excess return, so low-beta stocks earned more than the CAPM predicts and high-beta stocks earned less (Figure~\ref{fig:04-sml}). Beta still mattered, but each unit of it was rewarded less than the theory promised. Taking on more market risk did not bring a proportionally higher return. The finding matters because the CAPM is wrong in a specific, systematic direction, and the error has four consequences.
-
-\begin{enumerate}
-  \item \textbf{An opportunity at the low end.} Low-beta portfolios show positive alphas, and high-beta portfolios show negative alphas. Low-beta stocks therefore earn almost as much as the market while carrying less market risk. An investor who can borrow cheaply could buy them with borrowed money as well as their own, a practice called leverage, until the portfolio's beta equals the market's. The portfolio would then carry the same market risk as the market but earn a higher return. This is the seed of the low-risk anomaly and of the betting-against-beta strategy of Frazzini and Pedersen (2014), which Chapter~\ref{ch:15} tests.
-  \item \textbf{Possibly wrong costs of capital.} Companies use the CAPM to set the return their projects must beat. If investors really require returns along the flatter line, high-beta firms set their hurdle rates, the minimum returns that projects must promise, too high and turn down good projects, while low-beta firms set them too low and accept poor ones. If the flat line instead reflects mispricing, the right hurdle rate is open to debate.
-  \item \textbf{Wrong performance evaluation.} A manager who simply holds low-beta stocks looks skilled under the CAPM, and one who holds high-beta stocks looks unskilled, even if neither has any skill.
-  \item \textbf{A clue to the cause.} Black (1972) showed that when investors cannot borrow freely at the risk-free rate, the equilibrium security market line starts at the return on a zero-beta portfolio, which is a portfolio built to have no market risk, above the risk-free rate, and rewards beta less than the standard model. Frazzini and Pedersen (2014) later developed the intuition behind it: investors who want more risk but cannot borrow buy high-beta stocks instead of leveraging the market, which raises their prices and lowers their later returns. The flat line therefore points to a friction in real markets, not just a statistical quirk.
-\end{enumerate}
+Empirical tests, however, show that the model fits the data less well than its influence suggests. If the CAPM were right, average returns would rise with beta along a straight line through the market portfolio, called the \term{security market line}\index{security market line|textbf}. Black, Jensen and Scholes (1972) found that the line rises less steeply than the CAPM predicts, so low-beta stocks earned more than their betas justify and high-beta stocks earned less. Chapter~\ref{ch:15} examines this low-risk anomaly, its possible causes and the betting-against-beta strategy built on it. This chapter follows the other line of attack on the CAPM: the claim that nothing besides beta should matter.
 
 Later research found that the stocks the CAPM could not explain were not random. Their returns were related to company characteristics that the CAPM says should not matter: stocks with low price--earnings ratios (Basu 1977), small companies (Banz 1981) and stocks with high book-to-market ratios\index{book-to-market ratio} (Rosenberg, Reid and Lanstein 1985) all earned more than their betas predicted. Because these anomalies had been found one at a time, Fama and French (1992) tested them together and showed that once size and book-to-market are taken into account, beta adds almost nothing to the explanation of average returns, and Fama and French (1993) built these characteristics into a three-factor model. As a literal description of expected returns, the CAPM is therefore largely rejected, but it remains the benchmark against which every later model is built and tested.
 
-
-\begin{figure}[!htbp]
-  \centering
-  \scalebox{0.9}{%
-\begin{tikzpicture}[
-    % CAPM security market line: E[R^e] = 8 * beta (% a year)
-    % Illustrative empirical line, flatter: 3 + 3.5 * beta
-    declare function={sml(\b) = 8*\b; emp(\b) = 3 + 3.5*\b;}
-  ]
-  \begin{axis}[
-    scale only axis, width=0.43\linewidth, height=0.28\linewidth,
-    axis lines=left,
-    axis line style={-stealth, thin},
-    xmin=0, xmax=1.95, ymin=0, ymax=15.5,
-    xtick={0,0.5,1,1.5},
-    ytick={0,4,8,12},
-    xticklabel style={/pgf/number format/fixed},
-    tick label style={font=\small}, label style={font=\small},
-    xlabel={Beta, $\beta$},
-    ylabel={Average excess return (\% a year)},
-    clip=false,
-  ]
-    % CAPM prediction
-    \addplot[fenavy, very thick, domain=0:1.85, samples=2] {sml(x)};
-    \node[fenavy, anchor=west, font=\footnotesize] at (axis cs:1.86,{sml(1.85)}) {CAPM prediction};
-
-    % Flatter line found in the data (illustrative)
-    \addplot[fegray, thick, dashed, domain=0:1.85, samples=2] {emp(x)};
-    \node[fegray, anchor=north west, font=\footnotesize] at (axis cs:1.86,{emp(1.85)+0.3}) {found in the data};
-
-    % Ten beta-sorted portfolios (illustrative)
-    \addplot[only marks, mark=*, mark size=1.8pt, fegray] coordinates {
-      (0.55,5.1) (0.66,5.0) (0.76,5.9) (0.86,6.2) (0.95,6.1)
-      (1.04,6.9) (1.14,6.7) (1.25,7.6) (1.37,7.5) (1.52,8.4)
-    };
-
-    % The market portfolio
-    \fill[fenavy] (axis cs:1,8) circle (2.8pt);
-    \node[fenavy, anchor=south east, font=\footnotesize] at (axis cs:0.97,8.2) {market};
-
-    % Gap for high-beta stocks
-    \draw[stealth-stealth, gray!70] (axis cs:1.6,{emp(1.6)}) -- (axis cs:1.6,{sml(1.6)});
-    \node[anchor=west, font=\footnotesize, align=left] at (axis cs:1.63,11.8)
-      {high-beta stocks earn\\less than predicted};
-  \end{axis}
-  \end{tikzpicture}%
-}
-  \caption{In practice, riskier stocks have been rewarded less than the CAPM promises. The security market line. The CAPM predicts that average excess returns rise in a straight line with beta, passing through zero at a beta of zero and through the market's excess return at a beta of one (solid line). Tests that sort stocks into portfolios by beta typically find a flatter line with a positive intercept (dashed line and dots), so low-beta stocks earn more than predicted and high-beta stocks earn less (Black, Jensen and Scholes 1972). The numbers are illustrative.}
-  \label{fig:04-sml}
-\end{figure}
 
 \subsection{The Three-Factor Model: Decomposing What the Market Leaves Behind}
 \label{sec:04-factors}
@@ -439,6 +382,20 @@ HML factor added little explanatory power for average returns once profitability
 higher average returns of value stocks could largely be explained by their exposures to profitability and investment. This finding suggests
 that the information captured by HML overlaps with that captured by RMW and CMA.
 
+\textbf{Testing whether a factor is redundant.} The finding about HML comes from a \term{spanning regression}\index{spanning regression|textbf}, which regresses one factor's return on the returns of the others:
+\begin{equation}
+  \mathrm{HML}_t = a + b\,R^{e}_{m,t} + s\,\mathrm{SMB}_t + r\,\mathrm{RMW}_t + c\,\mathrm{CMA}_t + e_t .
+  \label{eq:04-spanning}
+\end{equation}
+The slopes build a portfolio of the other factors that tracks HML as closely as possible, and the intercept $a$ is the return HML earns beyond that portfolio. If $a$ is close to zero, the other factors span HML: an investor who already holds them can reproduce its average return and gains nothing by adding it. Fama and French (2015) found an intercept close to zero for HML, which is why they called it redundant in the five-factor model.
+
+The same idea gives a way to compare whole models. Barillas and Shanken (2018) showed that one model explains returns better than another exactly when a portfolio of its factors reaches a higher Sharpe ratio. For factors with average returns $\boldsymbol{\mu}$ and covariance matrix $\boldsymbol{\Sigma}$, the highest Sharpe ratio a portfolio of them can reach is
+\begin{equation}
+  \mathrm{SR}_{\max} = \sqrt{\boldsymbol{\mu}^{\top}\boldsymbol{\Sigma}^{-1}\boldsymbol{\mu}} .
+  \label{eq:04-maxsr}
+\end{equation}
+Adding a factor can never lower this number, but a redundant factor leaves it almost unchanged. The lab applies both tools to eight factors that anyone can download.
+
 These extensions also change how we interpret alpha. Under the CAPM, alpha measures the return that cannot be explained by market risk.
 Under the five-factor model, alpha measures the return that cannot be explained by market risk, size, value, profitability, and investment.
 A different set of factors may produce a different alpha. Therefore, alpha is not simply a characteristic of an asset; it depends on the
@@ -446,78 +403,7 @@ asset pricing model used to evaluate it. Any discussion of alpha should make cle
 
 \subsection{The Factor Zoo}
 \label{sec:04-zoo}
-The search did not stop at five or six factors. As Cochrane (2011) and Harvey, Liu, and Zhu (2016) document, intense backtesting has led to a ``zoo of factors''\index{factor zoo|textbf} comprising hundreds of published anomalies; Harvey, Liu, and Zhu counted more than 300. Each began life the same way as momentum and profitability did, as a pattern in average returns that the existing model could not explain.
-
-Cochrane (2011) posed the question that the zoo raises: which characteristics really provide independent information about average returns, and which are the same few effects measured in different ways? The logic of risk decomposition offers one answer, and statistics offers another. The economic answer is that a factor deserves a place in the model only if there is a reason to expect its returns to track bad times, or a reason to expect a mispricing that arbitrage cannot remove. Without such a reason, adding factors becomes a mechanical exercise. 
-
-The statistical answer is that a factor found by searching through hundreds of candidates must clear a higher bar than one proposed in advance. Most factors in the zoo were found by testing many candidate signals on the same few decades of U.S. data, which is exactly the kind of search that Chapter~\ref{ch:01} warned about. Section~\ref{sec:04-multiple-testing} explains why such a search demands strict multiple-testing corrections. The zoo is where the two halves of this chapter meet: the risk decomposition supplies the candidate factors, and the $t$-statistic decides which of them survive.
-
-Although researchers have proposed more than 300 factors, these
-factors do not represent 300 completely different sources of risk.
-Many are closely related to one another or are alternative ways of
-measuring similar firm characteristics and return patterns. For
-example, several factors capture different aspects of value,
-profitability, investment, or momentum. Others are variations of
-existing factors that use different accounting measures, portfolio
-construction methods, or sample periods. The factors listed in
-Table~\ref{tab:04-factor-zoo} represent some of the major ideas
-behind this large body of research. Understanding these broad
-categories makes the \term{factor zoo} easier to navigate.
-
-\begingroup
-\small
-\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.08\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}p{\dimexpr \textwidth-0.08\linewidth-0.17\linewidth-0.22\linewidth-8\tabcolsep\relax}>{\raggedright\arraybackslash}p{0.22\linewidth}}
-\caption{Selected Factors in Empirical Asset Pricing}
-\label{tab:04-factor-zoo} \\
-\hline
-\textbf{Factor} & \textbf{Name} & \textbf{Economic meaning} & \textbf{Key study} \\
-\hline
-MKT & Market
-& Excess return of the overall stock market over the risk-free rate.
-& Sharpe (1964) \\
-
-SMB & Size
-& Small firms tend to earn higher average returns than large firms.
-& Fama and French (1993) \\
-
-HML & Value
-& High book-to-market firms tend to earn higher average returns than low book-to-market firms.
-& Fama and French (1993) \\
-
-MOM & Momentum
-& Stocks that performed well recently tend to continue outperforming recent losers.
-& Jegadeesh and Titman (1993) \\
-
-RMW & Profitability
-& Firms with strong profitability tend to earn higher average returns than firms with weak profitability.
-& Fama and French (2015) \\
-
-CMA & Investment
-& Firms that invest conservatively tend to earn higher average returns than firms that invest aggressively.
-& Fama and French (2015) \\
-
-LIQ & Liquidity
-& Stocks with greater exposure to liquidity risk may earn higher returns.
-& Pástor and Stambaugh (2003) \\
-
-ACC & Accruals
-& Firms with high accruals tend to earn lower subsequent returns than firms with low accruals.
-& Sloan (1996) \\
-
-IVOL & Idiosyncratic volatility
-& Stocks with high idiosyncratic volatility tend to earn lower subsequent returns than stocks with low volatility.
-& Ang et al. (2006) \\
-
-BAB & Betting Against Beta
-& Low-beta stocks tend to outperform high-beta stocks on a risk-adjusted basis.
-& Frazzini and Pedersen (2014) \\
-\hline
-\end{longtable}
-\endgroup
-
-A few entries in the table use specialist terms. \term{Accruals} are the part of a company's reported profit that has not yet arrived as cash, such as sales made on credit, so a firm with high accruals reports profits that are less backed by money in the bank. \emph{Liquidity risk} is the danger that a stock becomes hard to sell without pushing its price down, usually just when many investors want out. \emph{Idiosyncratic volatility} is the part of a stock's ups and downs that has nothing to do with the market as a whole.
-
+The search did not stop at five or six factors. Cochrane (2011) called the hundreds of published return predictors a ``zoo of factors''\index{factor zoo|textbf}, and Harvey, Liu and Zhu (2016) counted more than 300. Many are variations on a few ideas, such as value, profitability, investment and momentum, measured in different ways. Two questions follow. The first is which of the best-known factors still add anything once the others are known, which the spanning regressions above answer and this chapter's lab applies to eight factors. The second is how many of the hundreds of published predictors are real once the search that produced them is taken into account, which is the subject of Chapter~\ref{ch:16}.
 
 \subsection{Statistical significance versus economic significance}
 \label{subsec:04-statistical-economic-significance}
@@ -543,7 +429,7 @@ A credible factor should pass four tests:
   \item \textbf{Economic interpretation:} Is there a convincing reason, such as risk or mispricing, why it should exist?
 \end{itemize}
 
-When hundreds of factors are tested, some will pass the first test by chance, which makes the other three all the more important. Put simply, a result can be real and still too small, too costly to trade or too poorly understood to be worth acting on.
+When hundreds of factors are tested, some will pass the first test by chance, so Harvey, Liu and Zhu (2016) argue that a new factor should reach a $t$-statistic of about 3 rather than 2; Chapter~\ref{ch:16} explains this \term{multiple-testing problem}\index{multiple-testing problem|textbf} and what it implies for the published record. The other three tests are therefore all the more important. Put simply, a result can be real and still too small, too costly to trade or too poorly understood to be worth acting on.
 
 
 \subsection{Practical and Institutional Implications}
@@ -558,51 +444,14 @@ Multi-factor models have changed how investors judge funds and how companies set
 \textbf{The cost of capital.} Companies use asset pricing models to estimate the return their shareholders require. Multi-factor models can add risks beyond the market, but the CAPM remains the most common choice in practice (Graham and Harvey 2001), and more factors do not mean more accurate estimates. Fama and French (1997) found that industry costs of equity were highly uncertain under both models, with standard errors above 3\% a year.
 
 
-\subsection{The Factor Zoo and the Multiple-Testing Problem}
-\label{sec:04-multiple-testing}
-
-A $t$-statistic above about 2 is the usual sign of significance at the 5\% level, but that bar is meant for a single test. Researchers have tested hundreds of factors on the same data, and when so many are tested, some will pass by chance. Harvey, Liu and Zhu (2016) therefore argue that significance must be judged against the whole search, not just the result a paper reports.
-
-\textbf{Why testing many factors creates a problem.} Suppose a researcher tests 100 factors, none with a true premium, each at the 5\% level. If the tests are independent, each has a 95\% chance of avoiding a false positive, so the chance that at least one passes by luck is
-\begin{equation}
-  1-(1-0.05)^{100} \approx 99.4\%. \nonumber
-\end{equation}
-Cast enough lines and something will bite, even in a nearly empty lake. This is the \term{multiple-testing problem}\index{multiple-testing problem|textbf}: a $t$-statistic of 2.1 looks significant on its own, but much less so once the other attempts are counted.
-
-\textbf{Publication bias.} The published record makes the problem look smaller than it is. Journals are more likely to publish a factor with a $t$-statistic of 2.5 than one with 0.8, so the factors we see have already passed a significance filter. Because of this \term{publication bias}\index{publication bias|textbf}, the failed attempts that never appear are part of the search too.
-
-\textbf{How high the bar should be.} Harvey, Liu and Zhu collected 313 papers proposing 316 factors, and their method also allows for the tests that were never published. Their answer is that a new factor should usually reach a $t$-statistic of about 3 rather than 2. The shaded box explains why the number is a guide rather than an exact rule.
-
-\begin{technote}
-\textbf{Technical note: why the threshold is about 3.} The required $t$-statistic depends on how strictly a method controls false discoveries, how many unpublished tests are assumed and how closely the factors are correlated. Some strict methods require more than 3.9, but the authors' widely cited recommendation is 3.0. The threshold is therefore a guide for the field, not a universal constant.
-\end{technote}
-
-\subsection{Economical magnitude}
-A statistically significant result is also not the same
-as an economically important result. A factor may have a
-high $t$-statistic but a very small average return, making
-its practical investment value limited. Conversely, a
-factor with an economically meaningful estimated premium
-may not be statistically precise. Statistical significance,
-economic magnitude, and a sound economic explanation
-should therefore be considered together.
-
-Finally, multiple-testing adjustments do not replace
-careful empirical methods. Harvey, Liu, and Zhu take the
-reported $t$-statistics as given and assume that the
-underlying studies have appropriately addressed issues
-such as heteroskedasticity (volatility that changes over time), autocorrelation, and data
-errors.
-
-
-\section{Lab~\thechapter: Multifactor Models and the Factor Zoo}
+\section{Lab~\thechapter: Multifactor Models and Redundant Factors}
 \label{sec:04-lab}
 
-\textbf{What you will explore:} how much additional factors add to the CAPM in explaining differences in portfolio returns, and which of the many published factors still add anything once the others are known. Part~A follows the regressions of Fama and French (1993), Part~B tests the factor zoo with real factors in the manner of Fama and French (2015) and Barillas and Shanken (2018), and Part~C asks whether statistically significant premiums are also economically attractive. The data are monthly returns on the 25 Fama--French portfolios formed on size and book-to-market, together with the five Fama--French factors and the momentum, short-term reversal and long-term reversal factors, all from the Kenneth R. French Data Library\index{Kenneth French data library}, and the code is in the repository folder \texttt{ch03-multifactor-models/}.
+\textbf{What you will explore:} how much additional factors add to the CAPM in explaining differences in portfolio returns, and which of the many published factors still add anything once the others are known. Part~A follows the regressions of Fama and French (1993), Part~B asks which of eight published factors are redundant, in the manner of Fama and French (2015) and Barillas and Shanken (2018), and Part~C asks whether statistically significant premiums are also economically attractive. The data are monthly returns on the 25 Fama--French portfolios formed on size and book-to-market, together with the five Fama--French factors and the momentum, short-term reversal and long-term reversal factors, all from the Kenneth R. French Data Library\index{Kenneth French data library}, and the code is in the repository folder \texttt{ch03-multifactor-models/}.
 
 \textbf{Part A: The Fama--French three-factor model.} The 25 portfolios formed on size and book-to-market are the classic \textbf{test assets}\index{factor!test assets|textbf} of Fama and French (1993), the portfolios a model is meant to explain. Using monthly data from July 1963, the lab estimates the CAPM and the three-factor model for each portfolio and reports the alpha, the factor loadings and the $R^2$. Adding $SMB$ and $HML$ should raise the $R^2$, but a higher $R^2$ means only that the model explains more of the variation in returns, not that it explains differences in average returns; the alphas show what remains unexplained.
 
-\textbf{Part B: The factor zoo with real factors.} The lab takes eight factors that anyone can download, namely the market, $SMB$, $HML$, $RMW$, $CMA$, momentum and the short-term and long-term reversal factors, and asks which of them add anything to the others. Each factor's return is regressed on the other seven, and the intercept of this \term{spanning regression}\index{spanning regression|textbf} is the return the factor earns that the others cannot reproduce. If the intercept is close to zero, an investor who already holds the other factors gains nothing from adding this one. Fama and French (2015) found exactly this for $HML$ once $RMW$ and $CMA$ are included, and the lab checks whether the finding holds in the current data and in the years since 2015. Barillas and Shanken (2018) showed that comparing two models comes down to comparing the highest Sharpe ratio that a portfolio of each model's factors can reach, so the lab reports this maximum Sharpe ratio for the CAPM, the three-factor model, the five-factor model and the five-factor model with momentum, together with each model's GRS test on the 25 portfolios, the test of Gibbons, Ross and Shanken (1989) that all 25 alphas are zero at once. A factor that looks significant on its own but has no alpha against the others is a relabelling of risks the zoo already contains, not a new discovery.
+\textbf{Part B: Which factors are redundant?} The lab takes eight factors that anyone can download, namely the market, $SMB$, $HML$, $RMW$, $CMA$, momentum and the short-term and long-term reversal factors. It runs the spanning regression of Equation~\eqref{eq:04-spanning} for each factor against the other seven, and checks whether $HML$ is still redundant in the current data and in the years since 2015. It then compares the CAPM, the three-factor model, the five-factor model and the five-factor model with momentum by the maximum Sharpe ratio of Equation~\eqref{eq:04-maxsr}, together with each model's GRS test on the 25 portfolios, the test of Gibbons, Ross and Shanken (1989) that all 25 alphas are zero at once. A factor that looks significant on its own but has no alpha against the others is a relabelling of risks the other factors already contain, not a new discovery.
 
 \textbf{Part C: Statistical and economic significance.} For each factor the lab computes the annualized premium, $12\bar{f}$, and the annualized Sharpe ratio, $\sqrt{12}\,\bar{f}/s_f$. Readers then ask whether each premium is large enough to matter once trading costs, turnover and illiquid stocks are taken into account.
 
@@ -641,7 +490,7 @@ Why size and value earn a premium & \textbf{Disputed} & One reading treats the p
 \addlinespace[3pt]
 Apparent skill of fund managers & \textbf{Yes} & Much of what looked like skill under the CAPM is exposure to factors, and few funds cover their costs. & Carhart (1997); Fama and French (2010) \\*
 \addlinespace[3pt]
-Hundreds of new factors judged at $t > 2$ & \textbf{No} & So many factors have been tested on the same data that many are false discoveries, and a new factor should clear a $t$ of about 3. & Cochrane (2011); Harvey, Liu and Zhu (2016) \\
+Hundreds of new factors judged at $t > 2$ & \textbf{No} & So many factors have been tested on the same data that many are false discoveries, and a new factor should clear a $t$ of about 3. & Cochrane (2011); Harvey, Liu and Zhu (2016); Chapter~\ref{ch:16} \\
 \end{longtable}
 \addtocounter{table}{-1}% uncaptioned longtable: keep table numbers unchanged
 \endgroup
