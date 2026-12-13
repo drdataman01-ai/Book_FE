@@ -17,35 +17,37 @@
     left=8pt, right=8pt, top=4pt, bottom=4pt}%
 }{}
 \makeatother
-
 \chapter{Can Historical Data Show What a Strategy Would Have Earned?}
 \label{ch:02}
 \providecommand{\term}[1]{\emph{#1}}
 
-Many websites will tell you what you would have earned if you had bought a stock ten or twenty years ago, and investment newsletters fill their pages with charts of strategies that ``would have'' doubled your money. Such numbers feel like facts, because they are calculated from real historical prices. Yet a backtest, which is a test of a trading rule on historical data, is only as honest as the data behind it, and the most common mistakes leave no trace in the final chart. This chapter asks whether the free data that anyone can download are good enough to tell us what a strategy would really have earned.
+Investors often use historical stock prices to estimate how much a trading strategy would have earned. This process, known as \term{backtesting}, applies investment rules to past data to evaluate their performance. However, historical results can be misleading if the data are incomplete or incorrectly adjusted. Even small data errors can make a strategy appear more profitable than it really was. This chapter examines whether freely available financial data can support reliable backtests and how common data problems affect investment performance.
 
-Empirical finance became possible only when someone built the data. In the 1960s the Center for Research in Security Prices at the University of Chicago assembled the first comprehensive file of U.S. stock prices, and within a decade tests of market efficiency, the CAPM and investment performance rested on it. Chapter~\ref{ch:01} introduced both market efficiency and the CAPM, the model that links an investment's expected return to how strongly it moves with the market. Every database, however, embodies choices: which companies are included, how a company that disappears is recorded, and when an accounting number is treated as known. In the 1980s and 1990s researchers discovered that these choices could create results by themselves.
+Modern empirical finance depends heavily on historical databases. In the 1960s, the Center for Research in Security Prices (CRSP) at the University of Chicago developed a comprehensive database of U.S. stock prices. This database became essential for testing market efficiency, the CAPM, and investment strategies. Chapter~\ref{ch:01} introduced market efficiency and the CAPM, which relates expected returns to market risk. However, financial databases involve important choices, including which stocks to include, how to record companies that disappear, and when financial information becomes available to investors. These choices can significantly affect research results.
 
-Three findings showed why this matters. The CAPM says that beta alone determines expected returns, so a company's size should not matter, yet Banz (1981) found that small companies earned higher returns than the CAPM predicted. The size effect became one of the first famous anomalies, which are patterns in returns that the standard theory cannot explain, and it raised the question of whether such patterns were real or products of flawed data. Brown, Goetzmann, Ibbotson and Ross (1992) took up that question for funds, whose surviving records are the easiest to study, and showed that a sample containing only the funds that survive can create the appearance of persistent performance where none exists. Shumway (1997) found a similar problem in stocks: the main research database was missing the final returns of many companies delisted for poor performance, that is, removed from the stock exchange because they were failing, which made small stocks look better than they were. Finally, a genuine reward for risk should outlast its publication, yet Horowitz, Loughran and Savin (2000) and Schwert (2003) found that the size effect weakened sharply after it was published. The same data that founded the field could also mislead it. For an ordinary investor, the lesson is that a historical return can be wrong not because anyone lied, but because of quiet choices about which companies and which dates the data include.
+Several studies demonstrated these problems. Banz (1981) found that small stocks earned higher returns than the CAPM predicted, a finding known as the size effect. However, researchers later questioned whether this effect reflected a genuine investment opportunity or problems with historical data. Brown, Goetzmann, Ibbotson and Ross (1992) showed that excluding failed investment funds could create misleading evidence of persistent performance. Shumway (1997) found that missing \term{delisting returns}, the final returns of stocks removed from an exchange, could overstate the performance of small stocks. Horowitz, Loughran and Savin (2000) and Schwert (2003) also found that the size effect weakened substantially after its discovery. Together, these studies show that historical investment performance depends not only on market behavior but also on how the data are collected and analyzed.
 
-The problems are rarely dramatic. Each one looks like a small technical detail, yet each can add a percentage point or more a year to a strategy's measured return. The most common are the following:
+Several common data problems can distort backtest results:
 
 \begin{itemize}
-  \item a price series that is not adjusted for \term{stock splits} and dividends, so that ordinary corporate events look like gains or losses;
-  \item a portfolio that gives a \$20 million company the same weight as a \$2 trillion one, so that the result is driven by stocks that almost no one can trade in size;
-  \item a database that keeps only the companies that still exist, so that the failures, and the losses they caused, are missing;
-  \item an accounting number that is used months before it was published, so that the strategy trades on information no investor had at the time;
-  \item an average return that is quoted in a way that overstates what an investor actually earned.
+ \item \textbf{Unadjusted prices.} Ignoring \term{stock splits} and dividends can produce incorrect returns.
+ 
+ \item \textbf{Portfolio weighting.} Giving small companies the same weight as large companies can make a strategy's performance depend heavily on stocks that are difficult to trade.
+ 
+ \item \textbf{Survivorship bias.} Excluding companies that failed or disappeared can overstate historical returns.
+ 
+ \item \textbf{Look-ahead bias.} Using financial information before it was publicly available creates unrealistic trading profits.
+ 
+ \item \textbf{Return calculations.} Using inappropriate averaging methods can overstate the returns investors would have earned.
 \end{itemize}
 
-The implications are practical. Every lab in this book uses free data, and most readers will build their own backtests with free data too. If free data are reliable, students and small investors can work with published results themselves; if not, the work belongs only to those who can pay for commercial databases. 
+These problems matter because historical backtests are widely used to evaluate investment strategies. Many students, researchers, and individual investors rely on free financial data rather than expensive commercial databases. Understanding the limitations of these data is therefore essential for producing reliable results.
 
-The question of this chapter is: \textbf{can free, public data support a reliable backtest?} Because every lab relies on free data, the book takes up this question first, and the answer comes with a checklist that shows how to make free data reliable in your own work.
+This chapter asks: \textbf{Can free, publicly available financial data support reliable backtests, and what adjustments are needed to avoid misleading results?}
 
-The lab in Section~\ref{sec:02-lab} borrows the size-effect comparisons of Banz (1981), Horowitz, Loughran and Savin (2000) and Schwert (2003) and applies them to the free size portfolios of the Kenneth R. French Data Library, in order to see how the effect looks before and after publication. Because stock-level data with \term{delisting returns} are not free, it illustrates the survivorship and delisting problems studied by Brown et al.\ (1992) and Shumway (1997) in a simulated market, in order to measure how much each data trap changes the return a strategy appears to have earned.
+The lab in Section~\ref{sec:02-lab} uses the free size portfolios from the Kenneth R. French Data Library to examine the size effect before and after publication, following Banz (1981), Horowitz, Loughran and Savin (2000), and Schwert (2003). Because detailed stock-level data with \term{delisting returns} are not freely available, the lab also uses a simulated market to illustrate the survivorship and delisting problems studied by Brown et al.\ (1992) and Shumway (1997).
 
-
-In the lab you will use nearly a century of real market data, together with one controlled simulation, to measure four of these problems. You will see how much each problem can inflate a strategy's apparent performance and how much of that inflation\index{inflation} each fix removes.
+Using nearly a century of historical market data and a controlled simulation, the lab measures how four common data problems affect backtest performance. The goal is to identify how much each problem can inflate reported returns and how appropriate corrections improve the reliability of investment results.
 
 
 \section{Foundations}
