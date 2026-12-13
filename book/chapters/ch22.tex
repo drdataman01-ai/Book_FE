@@ -26,13 +26,13 @@
 \label{ch:22}
 \providecommand{\term}[1]{\emph{#1}}
 
-Anyone who follows the stock market notices that companies do not move alone. When one bank reports trouble, other banks' shares often fall too, and a supplier's bad news can drag down its customers. The newest artificial-intelligence models are designed to learn such connections from data. This chapter asks whether letting a model learn how stocks relate to one another really explains their returns better than the factor models of earlier chapters.
+Asset pricing seeks to explain why some investments earn higher average returns than others. Since the 1980s, researchers have used the \term{stochastic discount factor}\index{stochastic discount factor (SDF)} (SDF) to explain asset prices. In simple terms, the SDF measures how investors value future payoffs under different economic conditions. Traditional factor models, introduced in Chapter~\ref{ch:03}, use a few selected factors to explain returns. More recent studies use data to identify these factors. Kozak, Nagel and Santosh (2020) used many portfolios and a statistical method called shrinkage to reduce noise. Kelly, Pruitt and Su (2019) allowed stock risk exposures to change with stock characteristics. Chen, Pelger and Zhu (2024) applied deep neural networks to capture more complex relationships. These approaches improved the ability of models to explain stock returns.
 
-Asset pricing asks why different assets earn different average returns. Since the 1980s its general answer has been the \term{stochastic discount factor}\index{stochastic discount factor (SDF)}, a single random variable that prices every asset, which can be thought of as a gauge of how bad economic times are, used to weigh every payoff. The factor models of Chapter~\ref{ch:03} are one way to build it, from a handful of portfolios chosen by researchers. With hundreds of candidate characteristics, later work asked the data to build it instead. Kozak, Nagel and Santosh (2020) estimated a discount factor from many anomaly portfolios with shrinkage, which keeps so many portfolios from fitting noise. Kelly, Pruitt and Su (2019), noting that a stock's risk changes with its characteristics, let each stock's exposures depend on them. Chen, Pelger and Zhu (2024) used deep neural networks to allow more flexible relationships. Each step priced returns more accurately than the last.
+The latest development uses AI technology. A \textbf{transformer}\index{transformer|textbf} uses \term{attention}\index{attention (neural networks)|textbf} to identify relationships among words in a sentence. In finance, the same technology allows a model to identify relationships among stocks. Kelly, Kuznetsov, Malamud and Xu (2025) applied this approach to asset pricing. Their model reduced pricing errors by approximately 30\% 
+compared with earlier models. They also reported an out-of-sample Sharpe ratio of approximately four for the tangency portfolio, which seeks the highest risk-adjusted return. Such unusually strong performance requires careful testing to determine whether the results hold in real-world investing.
 
-The newest step comes from the technology behind large language models. A \textbf{transformer}\index{transformer|textbf} uses a mechanism called \term{attention}\index{attention (neural networks)|textbf}, which lets each word in a sentence look at the other words to decide what it means. Kelly, Kuznetsov, Malamud and Xu (2025) placed a transformer inside an asset-pricing model, so that each stock could ``look at'' other stocks before the model decided how to price it. They reported that this artificial intelligence pricing model priced U.S. stocks with errors about 30\% smaller than the best earlier models. Its tangency portfolio, the portfolio with the highest Sharpe ratio, earned an out-of-sample Sharpe ratio of about four. That is far above anything an investor has earned for long, so the result calls for careful testing.
 
-The stakes are large if the result holds. It would mean that the price of a stock depends on information about other stocks in ways that factor models cannot capture. It would also mean that the methods behind chatbots can improve one of the central models of finance. 
+The stakes are large if the result holds. It would mean that the price of a stock depends on information about other stocks in ways that factor models cannot capture. It would also mean that the transformer methods can improve one of the central models of finance. 
 
 The question of this chapter is: \textbf{does an asset-pricing model that places a transformer inside the stochastic discount factor price the cross-section with much smaller errors than earlier models, and does its tangency portfolio earn a higher Sharpe ratio out of sample?}
 
@@ -44,34 +44,35 @@ The lab in Section~\ref{sec:22-lab} applies the linear-transformer pricing model
 
 \subsection{The SDF and the pricing equation for excess returns}
 
-An asset-pricing model has one job: to explain why some assets earn higher average returns than others. The most general way to write such a model uses a \textbf{stochastic discount factor}\index{stochastic discount factor|textbf} (SDF). This is a random number $M_{t+1}$ that is high in bad times and low in good times. The model says that every excess return\index{return!excess} $R^e_{i,t+1}$, once multiplied by the SDF, has an expected value of zero:
-\begin{equation}
-  E_t\!\left[ M_{t+1} R^e_{i,t+1} \right] = 0 \quad \text{for every asset } i.
-  \label{eq:22-pricing}
-\end{equation}
-The intuition is simple. An asset that pays off in bad times, when $M$ is high, is valuable insurance, so investors accept a low average return on it. An asset that pays off in good times must offer a high average return. The CAPM of Chapter~\ref{ch:03} is a special case, in which $M$ falls in a straight line as the market return rises.
+An asset-pricing model explains why some investments earn higher average returns than others. A common approach uses the \textbf{stochastic discount factor}\index{stochastic discount factor|textbf} (SDF), represented by $M_{t+1}$. The SDF is generally high during bad economic times and low during good times. The model requires that each asset's excess return\index{return!excess}, multiplied by the SDF, has an expected value of zero:
 
-Many modern studies write the SDF as one minus the return on a portfolio of the assets:
-\begin{equation}
-  M_{t+1} = 1 - w_t' R^e_{t+1},
-  \label{eq:22-sdf}
-\end{equation}
-Here $R^e_{t+1}$ is the vector of excess returns, and $w_t$ is the vector of portfolio weights, chosen with information available at time $t$. Estimating an asset-pricing model then means choosing the weights $w_t$. If the weights may depend on each stock's characteristics, such as its size, value and past return, the model can price the cross-section flexibly.
+\begin{equation} E_t\!\left[ M_{t+1} R^e_{i,t+1} \right] = 0 \quad \text{for every asset } i. \label{eq:22-pricing} \end{equation}
+
+The intuition is simple. An investment that performs well during a recession provides protection, so investors accept a lower average return. An investment that performs poorly during a recession must offer a higher average return to compensate for its risk. The CAPM in Chapter~\ref{ch:03} is a special case where the SDF decreases linearly as market returns increase.
+
+Modern asset-pricing models often express the SDF using a portfolio of assets:
+
+\begin{equation} M_{t+1} = 1 - w_t' R^e_{t+1}, \label{eq:22-sdf} \end{equation}
+
+Here, $R^e_{t+1}$ represents the excess returns of all assets, and $w_t$ represents their portfolio weights, determined using information available at time $t$. Estimating the model means finding weights that explain asset returns. These weights can depend on stock characteristics, such as company size, value, and past returns, allowing the model to capture differences in expected returns across stocks.
 
 \subsection{From an SDF to the tangency portfolio}
 
-In plain words, finding the discount factor turns out to be the same as finding the portfolio with the best possible Sharpe ratio, the tangency portfolio of Chapter~\ref{ch:09}. The shaded box shows why.
+Finding the stochastic discount factor (SDF) is closely related to finding the portfolio with the highest Sharpe ratio, known as the tangency portfolio in Chapter~\ref{ch:09}. The following technical note explains this relationship.
 
 \begin{technote}
-\textbf{Technical note: from the SDF to the tangency portfolio.} When the weights are constant, Equation~\eqref{eq:22-pricing} has a familiar solution. Substituting Equation~\eqref{eq:22-sdf} and solving for $w$ gives
+\textbf{Technical note: from the SDF to the tangency portfolio.} When portfolio weights are constant, we can combine Equations~\eqref{eq:22-pricing} and \eqref{eq:22-sdf} to obtain
+
 \begin{equation}
-  w = \Sigma^{-1} \mu,
-  \label{eq:22-tangency}
+ w = \Sigma^{-1} \mu,
+ \label{eq:22-tangency}
 \end{equation}
-Here $\mu$ is the vector of expected excess returns and $\Sigma$ is the covariance matrix. (Strictly, second moments replace covariances, a small difference for monthly returns.) These are the weights of the tangency portfolio\index{tangency portfolio} of Chapter~\ref{ch:09}. The SDF portfolio is the portfolio with the highest possible Sharpe ratio, and its squared Sharpe ratio is $\mu'\Sigma^{-1}\mu$.
+
+Here, $\mu$ represents expected excess returns, and $\Sigma$ is the covariance matrix. (Technically, the exact formula uses second moments rather than covariances, but the difference is usually small for monthly returns.) These weights are proportional to those of the tangency portfolio\index{tangency portfolio} introduced in Chapter~\ref{ch:09}. This portfolio has the highest possible Sharpe ratio, with a squared Sharpe ratio of $\mu'\Sigma^{-1}\mu$.
 \end{technote}
 
-This link is why studies of machine-learning SDFs report Sharpe ratios. A model that prices all assets correctly must contain the maximum-Sharpe portfolio. A model that leaves pricing errors behind has missed some return that a better portfolio would capture. Small pricing errors and a high out-of-sample Sharpe ratio are therefore two views of the same success. Studies measure pricing errors in two ways. One is the alphas\index{alpha} of test assets against the SDF portfolio. The other is the \term{Hansen--Jagannathan distance}\index{Hansen--Jagannathan distance|textbf}, which summarizes how far the model's SDF is from pricing a set of test assets exactly.
+This relationship explains why machine-learning SDF studies focus on Sharpe ratios. A good model should explain asset returns accurately and identify a portfolio with a high Sharpe ratio. If the model leaves large pricing errors, it may be missing important return opportunities. Researchers therefore evaluate models using both pricing errors and out-of-sample Sharpe ratios. Two common measures of pricing errors are \term{alpha}\index{alpha}, which measures returns unexplained by the model, and the \term{Hansen--Jagannathan distance}\index{Hansen--Jagannathan distance|textbf}, which measures how far the estimated SDF is from correctly pricing the test assets.
+
 
 \subsection{Baseline 1: the shrinkage SDF of Kozak, Nagel and Santosh}
 

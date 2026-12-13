@@ -27,13 +27,15 @@
 \label{ch:21}
 \providecommand{\term}[1]{\emph{#1}}
 
-Chatbots that write essays and answer questions have made artificial intelligence part of everyday life. The same technology is now being applied to numbers, with the promise that a single pretrained model can forecast almost any series, from sales and electricity demand to stock returns and inflation, without being built for the job. This chapter asks whether that promise holds for financial and economic data.
+Since readers already understand large language models (LLMs) and time-series foundation models, the discussion can focus on their applications to financial forecasting, the challenges involved, and whether they outperform traditional methods.
 
-\term{Large language models}\index{large language models} learned to write by reading most of the internet. In 2024 the same recipe was applied to numbers, in the hope that one model trained on many series could forecast new ones without a separate model for each. Ansari et al.\ (2024) introduced Chronos\index{foundation models!Chronos}, which turns a time series into tokens, small pieces that the model reads the way a chatbot reads words, and trains a language-model architecture on them. Das et al.\ (2024) introduced TimesFM\index{foundation models!TimesFM}. These time-series \term{foundation models}\index{foundation models} are first trained on very large collections of series, from electricity demand and web traffic to weather and retail sales. They then forecast series they have never seen, with no further training. Their developers reported that, used this way, the models match or beat models fitted specifically to each dataset.
+Revised version
 
-For finance and economics the promise is striking. One pretrained model, applied to returns, volatility\index{volatility} or inflation\index{inflation}, could replace the careful work of building and estimating a model for each series. But financial series are unlike most of the data these models learn from. Returns are close to unpredictable. Volatility has long memory and fat tails\index{fat tails}. Macroeconomic series are short and are often revised. Public financial data may also have been part of the \term{training set}\index{training, validation and test sets}, which can make a model look better on history than it is. Rahimikia, Ni and Wang (2025) tested foundation models on stock returns from many countries. Used off the shelf, the models did not beat simple benchmarks, although training them on financial data helped.
+\term{Large language models}\index{large language models} (LLMs) learn patterns from massive amounts of text. The same idea has been applied to time-series forecasting. Instead of building a separate model for each time series, researchers train one model on large collections of data and use it to forecast new series. Ansari et al.\ (2024) introduced Chronos\index{foundation models!Chronos}, which converts time-series observations into tokens and processes them using a language-model architecture. Das et al.\ (2024) developed TimesFM\index{foundation models!TimesFM}, another pretrained forecasting model. These \term{foundation models}\index{foundation models} learn from diverse datasets, including electricity demand, weather, and retail sales. Once trained, they can forecast new time series without additional training, an approach known as zero-shot forecasting. Their developers reported performance comparable to or better than traditional models trained on individual datasets.
 
-The stakes are high for forecasting practice in finance. If a pretrained model forecasts as well as a carefully built one, much of the craft of time-series econometrics becomes unnecessary. If not, the benchmarks of Chapters~\ref{ch:06} and~\ref{ch:07} remain the standard. 
+For finance and economics, the potential is significant. A single pretrained model could forecast stock returns, volatility\index{volatility}, or inflation\index{inflation} without building a separate model for each variable. However, financial data present special challenges. Stock returns are difficult to predict, volatility often shows persistent patterns and fat tails\index{fat tails}, and macroeconomic data are often limited or revised. Another concern is data leakage: historical financial observations used for evaluation may already be included in the model's \term{training set}\index{training, validation and test sets}. Rahimikia, Ni and Wang (2025) tested foundation models on international stock returns. They found that pretrained models did not outperform simple benchmarks without additional training, although adapting the models to financial data improved their performance.
+
+The key question is whether pretrained foundation models can outperform traditional financial forecasting methods. If they can, researchers may no longer need to develop a separate forecasting model for every financial series. If they cannot, the econometric methods introduced in Chapters~\ref{ch:06} and~\ref{ch:07} remain important benchmarks.
 
 The question of this chapter is: \textbf{can general-purpose time-series foundation models, used zero-shot, forecast financial and economic series more accurately than classical models?}
 
@@ -45,41 +47,47 @@ The lab in Section~\ref{sec:21-lab} repeats the zero-shot comparison of these pa
 
 \subsection{Classical benchmarks}
 
-A forecasting method deserves attention only if it beats simple alternatives. Section~\ref{sec:09-benchmarks} described the standard ones. The historical mean is hard to beat for stock returns (Chapter~\ref{ch:06}). The random walk\index{random walk} is hard to beat for exchange rates\index{exchange rate} and interest-rate levels. This chapter adds richer classical models:
+A new forecasting model is useful only if it performs better than simpler methods. Section~\ref{sec:09-benchmarks} introduced several standard benchmarks. For stock returns, the historical mean is difficult to beat (Chapter~\ref{ch:06}). For exchange rates\index{exchange rate} and interest-rate levels, the random walk\index{random walk} is often a strong benchmark. This chapter also considers two additional approaches:
+
 \begin{itemize}
-  \item An \term{autoregression}, the AR(1)\index{autoregressive model} model extended to $p$ lags, regresses the series on its own past $p$ values:
-  \begin{equation}
-    y_{t+1} = c + \phi_1 y_t + \cdots + \phi_p y_{t-p+1} + \varepsilon_{t+1}
-    \label{eq:21-ar}
-  \end{equation}
-  The number of lags can be chosen by an information criterion such as BIC, a score that rewards a good fit but penalizes extra parameters. \term{ARIMA}\index{ARIMA|textbf} models add differencing and moving-average terms.
-  \item For volatility, the GARCH and HAR models of Chapter~\ref{ch:07} (Sections~\ref{sec:10-garch} and~\ref{sec:10-rv}; Corsi 2009) capture volatility's long memory with few parameters.
+ \item \term{Autoregressive models}\index{autoregressive model} use past observations to predict future values. An AR($p$) model extends the AR(1) model by including $p$ past values:
+ \begin{equation}
+ y_{t+1} = c + \phi_1 y_t + \cdots + \phi_p y_{t-p+1} + \varepsilon_{t+1}
+ \label{eq:21-ar}
+ \end{equation}
+ The number of lags can be selected using the Bayesian Information Criterion (BIC), which balances model accuracy against complexity. \term{ARIMA}\index{ARIMA|textbf} models extend this approach by adding differencing and moving-average terms.
+
+ \item For volatility forecasting, the GARCH and HAR models introduced in Chapter~\ref{ch:07} (Sections~\ref{sec:10-garch} and~\ref{sec:10-rv}; Corsi 2009) capture persistent volatility patterns using relatively few parameters.
 \end{itemize}
 
 \subsection{Foundation models}
 \label{sec:21-fm}
 
-A time-series foundation model is a large neural network\index{neural network}, usually a \term{transformer}\index{transformer|textbf}\label{kt:transformer}, the network design behind modern chatbots, pretrained on a broad collection of series and then used \term{zero-shot}\index{foundation models!zero-shot forecasting|textbf}, without any training on the target series. In plain words, these models chop a series into pieces and learn to predict the next piece, much as a chatbot predicts the next word. The shaded box describes the two best-known designs.
+Time-series foundation models are large neural networks\index{neural network}, often based on \term{transformers}\index{transformer|textbf}\label{kt:transformer}, pretrained on large collections of time series. Once trained, they can forecast new series without additional training, an approach called \term{zero-shot forecasting}\index{foundation models!zero-shot forecasting|textbf}. Like language models, they learn patterns from sequences of data. The following technical note introduces two widely used models.
 
 \begin{technote}
-\textbf{Technical note: two model designs.} Two design families matter here:
-
+\textbf{Technical note: two model designs.}
 \begin{itemize}
-  \item \term{Chronos}\index{foundation models!Chronos|textbf} (Ansari et al.\ 2024) scales each series and quantizes its values into a fixed vocabulary of tokens. It then trains a T5 language-model architecture to predict the next token, which yields a full probability distribution for the forecast. Models range from 20 million to 710 million parameters. Chronos-Bolt is a faster successor.
-  \item \term{TimesFM}\index{foundation models!TimesFM|textbf} (Das et al.\ 2024) is a decoder-only transformer of about 200 million parameters. It reads the series in patches of consecutive points and outputs longer patches. It was pretrained on about 100 billion time points, mostly Google Trends search interest and Wikipedia page views, plus synthetic series.
+ \item \term{Chronos}\index{foundation models!Chronos|textbf} (Ansari et al.\ 2024) converts time-series values into tokens and uses a T5 language-model architecture to predict future values. It produces probability distributions rather than single forecasts. Model sizes range from 20 million to 710 million parameters. Chronos-Bolt is a faster successor.
+
+ \item \term{TimesFM}\index{foundation models!TimesFM|textbf} (Das et al.\ 2024) uses a decoder-only transformer with about 200 million parameters. It processes time series in patches of consecutive observations and predicts future patches. It was pretrained on approximately 100 billion time points, mainly from Google Trends, Wikipedia page views, and synthetic data.
 \end{itemize}
 \end{technote}
 
-The pitch is breadth: a model that has seen trends, seasonality, mean reversion and regime shifts across many domains should recognize them in a new series.
+The main advantage of these models is their ability to learn common patterns, such as trends, seasonality, mean reversion, and regime changes, across different datasets. The question is whether these patterns also help forecast financial time series.
 
 \subsection{Contamination}
 \label{sec:21-contam}
 
-A forecast evaluation is valid only if the model has not seen the test data. Classical models are fitted on past data at each forecast date, so this is easy to guarantee. A foundation model's training data are fixed and often only partly documented. They may contain the test series, or close copies such as a stock index that tracks the target. The model may then partly be remembering rather than forecasting. The clean test uses data published after the model's \term{training cutoff}\index{training cutoff|textbf}.
+A forecasting model should be evaluated using data it has never seen. Traditional models are trained only on information available before each forecast date. For foundation models, this is harder to verify because their pretraining datasets may not be fully documented. A model may have already seen the test series or closely related data during training. This creates data contamination, making forecasts appear more accurate than they really are. A reliable evaluation should therefore use data published after the model's \term{training cutoff}\index{training cutoff|textbf}.
 
 \subsection{Evaluation}
 
-Forecasts are compared with the walk-forward\index{walk-forward evaluation} design of Section~\ref{sec:09-walkforward}, which forecasting papers call \term{rolling origins}\index{walk-forward evaluation!rolling origin|textbf}. At each month $t$, every model forecasts month $t+1$ using only data up to $t$ (Figure~\ref{fig:21-rolling}). The tools of Chapter~\ref{ch:06} then apply. The mean squared error of Section~\ref{sec:09-foundations} is reported as a ratio to the benchmark's, so a ratio below 1 means the model is better. The Diebold--Mariano test of Section~\ref{sec:09-accuracy} asks whether the difference is larger than chance. When a model forecasts a whole distribution, coverage checks its \term{calibration}\index{calibration}, and the \term{pinball loss}\index{loss function!pinball|textbf} scores each forecast quantile\index{quantile}, that is, each point of a forecast range such as the level the outcome should stay below 90\% of the time. For volatility, the QLIKE loss of Section~\ref{sec:10-eval} is used, because it is robust to noise in the realized variance\index{variance} that stands in for true volatility (Patton 2011).
+Forecasting performance is evaluated using the walk-forward\index{walk-forward evaluation} method introduced in Section~\ref{sec:09-walkforward}, also called \term{rolling-origin evaluation}\index{walk-forward evaluation!rolling origin|textbf}. At each month $t$, the model predicts month $t+1$ using only information available through month $t$ (Figure~\ref{fig:21-rolling}).
+
+The evaluation methods from Chapter~\ref{ch:06} are then applied. Mean squared error, introduced in Section~\ref{sec:09-foundations}, is compared with a benchmark. A ratio below 1 indicates better forecasting accuracy. The Diebold--Mariano test from Section~\ref{sec:09-accuracy} determines whether the difference in forecast accuracy is statistically significant.
+
+For models that predict probability distributions, \term{calibration}\index{calibration} measures whether actual outcomes fall within predicted ranges at the expected frequency. The \term{pinball loss}\index{loss function!pinball|textbf} evaluates forecasts at different quantiles\index{quantile}, such as the 90th percentile. For volatility forecasting, the QLIKE loss from Section~\ref{sec:10-eval} is preferred because it is less sensitive to measurement errors in realized variance\index{variance} (Patton 2011).
 
 \begin{figure}[htbp]
 \centering
@@ -96,8 +104,8 @@ Forecasts are compared with the walk-forward\index{walk-forward evaluation} desi
   % Legend
   \fill[fenavy!40] (0,-6.3) rectangle (0.6,-5.8);
   \node[anchor=west] at (0.7,-6.05) {data the models may use};
-  \fill[fenavy]    (5.2,-6.3) rectangle (5.8,-5.8);
-  \node[anchor=west] at (5.9,-6.05) {month being forecast};
+  \fill[fenavy]    (6.2,-6.3) rectangle (6.8,-5.8);
+  \node[anchor=west] at (7,-6.05) {month being forecast};
 \end{tikzpicture}%
 }
 \caption{A fair test lets every model see only the past. Rolling-origin evaluation. At each origin every model sees the same data up to that month and forecasts the next one; the origin then moves forward a month. No model ever sees the month it is forecasting.}
@@ -147,48 +155,45 @@ Forecasts are compared with the walk-forward\index{walk-forward evaluation} desi
 \section{How it works}
 \label{sec:21-how}
 
-A zero-shot forecast takes three steps. First, the recent history of a series, up to a few hundred observations, is rescaled and passed to the pretrained network. Second, the network outputs a forecast for the next step or steps, often as a set of quantiles. Third, that output is used as it is. Nothing is estimated on the target series, and all the knowledge comes from \term{pretraining}.
+Zero-shot forecasting involves three steps. First, the model takes recent observations from a time series, usually a few hundred data points, and rescales them. Second, the pretrained network predicts future values, often including a range of possible outcomes. Third, the forecasts are used directly without additional training. All the model's knowledge comes from \term{pretraining}, rather than fitting the model to the target series.
 
-That design has clear strengths:
-
+This approach offers several advantages:
 \begin{itemize}
-  \item \textbf{No specification work.} There are no lags to choose and no model to estimate.
-  \item \textbf{Short histories.} Patterns learned elsewhere can fill in for a lack of data on the target series.
-  \item \textbf{Probabilistic output.} Forecast intervals come built in.
+ \item \textbf{No model estimation.} There is no need to select lags or estimate model parameters.
+ \item \textbf{Limited data requirements.} Patterns learned from other datasets may help forecast series with short histories.
+ \item \textbf{Forecast uncertainty.} Many models provide prediction intervals along with their forecasts.
 \end{itemize}
 
-It also has limits that bite hardest in finance:
-
+However, financial forecasting presents several challenges:
 \begin{itemize}
-  \item \textbf{Weak signal.} Most of the variation in a monthly return is noise. A model trained to extend patterns may find them where none exist.
-  \item \textbf{Domain mismatch.} Pretraining corpora are dominated by series with strong seasonality and trends: energy demand, traffic, sales. Financial returns have neither, and volatility has dynamics that few other series share.
-  \item \textbf{Scale and context.} Normalizing each window discards the level of a series. For volatility or inflation, the level itself carries information about what comes next.
-  \item \textbf{Contamination.}\index{contamination|textbf} Popular financial and macroeconomic series are widely published, so a model may have seen them, or close relatives, in pretraining.
+ \item \textbf{Weak predictability.} Stock returns contain substantial noise, making future returns difficult to predict. Models may identify patterns that do not actually exist.
+ \item \textbf{Different data patterns.} Foundation models are often trained on data with clear trends and seasonal patterns, such as electricity demand and retail sales. Financial returns behave differently, while volatility has its own patterns.
+ \item \textbf{Loss of information.} Rescaling the data may remove important information about its level. For variables such as volatility and inflation, the current level can help predict future values.
+ \item \textbf{Data contamination.}\index{contamination|textbf} Financial and economic data are widely available. A model may have already seen the test data, or similar data, during pretraining.
 \end{itemize}
 
-Classical models are the opposite: narrow, but fitted to the target series and transparent about what they assume. The question is whether breadth beats fit.
-
+Traditional forecasting models take a different approach. They are fitted to individual time series and rely on clearly defined assumptions. Foundation models learn from many datasets but may not fit financial data as well. The key question is whether learning from a broad range of data produces better forecasts than models designed for a specific financial series.
 \section{The question}
 \label{sec:21-claim}
 
 \begin{callout}
-\textbf{The question.} Do pretrained time-series foundation models, used zero-shot, forecast financial and economic series better than classical models?
+\textbf{The question.} Can pretrained time-series foundation models, used zero-shot, forecast financial and economic data more accurately than traditional models?
 \end{callout}
 
-To count as evidence, a test must compare against strong classical benchmarks for each series (the historical mean for returns, AR models for macroeconomic series, HAR for realized volatility\index{volatility!realized}), not only naive forecasts; use rolling origins with only data available at the time; report significance, not just average losses; and hold on data the model cannot have seen during pretraining.
+A reliable test must compare foundation models with strong classical benchmarks, not just simple forecasts. These include the historical mean for stock returns, AR models for economic data, and HAR models for realized volatility\index{volatility!realized}. The evaluation should use rolling forecasts based only on information available at each date, test whether performance differences are statistically significant, and use data the foundation models could not have seen during pretraining.
 
 \section{The original evidence}
 \label{sec:21-evidence}
 
-\textbf{The developers' benchmarks.} Chronos (Ansari et al.\ 2024), pretrained on public datasets and synthetic series, significantly outperformed other methods on datasets in its training corpus, and on new datasets was comparable to, and occasionally better than, models trained on them. Google reported that TimesFM (Das et al.\ 2024) beat ARIMA and ETS on unseen data and matched or beat deep-learning models trained on the target series. These benchmarks contain few financial series, and the Chronos result shows the \term{contamination} problem: performance was strongest on data the model had seen.
+\textbf{The developers' benchmarks.} Chronos (Ansari et al.\ 2024) performed well on datasets included in its training data. On unseen datasets, it generally matched or sometimes outperformed models trained specifically for those datasets. TimesFM (Das et al.\ 2024) outperformed ARIMA and ETS on unseen data and matched or exceeded several deep-learning models. However, these tests included few financial datasets. Chronos also performed best on familiar data, raising concerns about \term{contamination}.
 
-\textbf{Daily stock returns (Rahimikia, Ni and Wang 2025).} On daily excess returns\index{return!excess} in 94 countries, with an out-of-sample\index{in-sample versus out-of-sample} period from 2001 to 2023, zero-shot Chronos (large) had an out-of-sample $R^2$\index{out-of-sample $R^2$} of $-1.37\%$ and called the direction correctly about 51\% of the time, and TimesFM had $-2.80\%$. Fine-tuning helped little; training the same architectures on financial data helped substantially, but they still trailed tree ensembles such as CatBoost on $R^2$\index{regression!R-squared@$R^2$}.
+\textbf{Daily stock returns (Rahimikia, Ni and Wang 2025).} Using daily excess returns\index{return!excess} from 94 countries between 2001 and 2023, zero-shot Chronos produced an out-of-sample\index{in-sample versus out-of-sample} $R^2$\index{out-of-sample $R^2$} of $-1.37\%$ and predicted return directions correctly about 51\% of the time. TimesFM performed worse, with an $R^2$ of $-2.80\%$. Fine-tuning provided limited improvement. Training the same models directly on financial data improved accuracy, but they still performed worse than tree-based models such as CatBoost in terms of $R^2$\index{regression!R-squared@$R^2$}.
 
-\textbf{Multivariate financial series (Marconi 2025).} On Treasury yield changes, EUR/USD volatility and an equity spread, zero-shot models beat naive baselines on two series, and fine-tuning beat training from scratch with years less data, but specialized traditional models matched or beat the foundation model on two of three tasks.
+\textbf{Multivariate financial series (Marconi 2025).} The study examined Treasury yield changes, EUR/USD volatility, and an equity spread. Zero-shot models outperformed simple benchmarks on two series. Fine-tuning also required much less data than training models from scratch. However, specialized traditional models matched or outperformed foundation models on two of the three forecasting tasks.
 
-\textbf{Realized volatility (Brini 2026).}\index{volatility!realized|textbf} Comparing nine zero-shot foundation models with eight econometric models on 50 assets at horizons of 1, 5 and 22 days, pooled losses favored the foundation models, but only because of a few unusual assets. On average per-asset QLIKE, only Tiny Time Mixers beat log-HAR at every horizon, by about 1.3\% to 1.8\%, and an equal-weight average of the two was among the best forecasts for almost every asset.
+\textbf{Realized volatility (Brini 2026).}\index{volatility!realized|textbf} The study compared nine zero-shot foundation models with eight econometric models across 50 assets, using forecast horizons of 1, 5, and 22 days. Overall results favored foundation models, but the advantage came mainly from a few unusual assets. When evaluated separately for each asset using QLIKE loss, only Tiny Time Mixers consistently outperformed log-HAR across all horizons, with improvements of about 1.3\% to 1.8\%. Combining Tiny Time Mixers with log-HAR using equal weights produced some of the best forecasts across nearly all assets.
 
-The pattern is consistent: zero-shot foundation models beat naive forecasts easily, sometimes match well-specified classical models, and rarely beat them by a meaningful margin. Where they do, combining them with a classical model helps more than replacing it.
+Overall, the evidence is mixed. Zero-shot foundation models generally outperform simple forecasts but rarely show large improvements over well-designed classical models. In some cases, combining foundation models with traditional methods works better than using either approach alone.
 
 \section{Lab~\thechapter: Zero-Shot Forecasts on Six Series}
 \label{sec:21-lab}

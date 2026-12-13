@@ -27,56 +27,60 @@
 \label{ch:16}
 \providecommand{\term}[1]{\emph{#1}}
 
-News stories regularly report a new study showing that some simple rule, such as buying cheap stocks or stocks with rising profits, has beaten the market. Other sciences, such as psychology and medicine, have discovered in recent years that many published findings could not be repeated when others tried. This chapter asks whether finance has the same problem, and how a reader can tell a lasting discovery from a lucky one.
+Financial research regularly identifies stock characteristics that appear to predict returns, such as low valuations or strong earnings growth. However, a pattern found in historical data may not continue in the future. Other fields, including psychology and medicine, have faced similar problems when published findings could not be replicated. This chapter examines whether financial anomalies face the same problem and how investors can distinguish reliable patterns from results driven by chance.
 
-By the 2010s academic finance had published hundreds of variables said to predict which stocks would earn more than others. Harvey, Liu and Zhu (2016) counted more than 300. They argued that, because so many had been tried, a new factor should clear a $t$-statistic of about 3 rather than 2. The worry was not new. Chapter~\ref{ch:01} showed how searching produces records that luck alone can explain. What was new was that the worry now applied to a whole literature. McLean and Pontiff (2016) took a different approach. Pure data mining predicts that returns vanish once the original sample ends, while mispricing predicts that they shrink after publication, as investors trade on them. They followed 97 predictors after their original samples ended and after they were published. Average returns were about 26\% lower after the sample ended, and 58\% lower after publication.
+By the 2010s, researchers had published hundreds of potential return predictors. Harvey, Liu and Zhu (2016) identified more than 300 and argued that new factors should meet a higher statistical standard, with a $t$-statistic of about 3 rather than the conventional 2. The concern is multiple testing: when researchers examine enough variables, some will appear significant purely by chance. Chapter~\ref{ch:01} introduced this problem in the context of searching for successful investment strategies. McLean and Pontiff (2016) examined 97 published predictors to determine whether their returns persisted. They found that average returns declined by about 26\% after the original sample ended and by 58\% after publication. The larger decline after publication suggests that investors may trade away some of the opportunities once they become widely known.
 
-Two large replication studies sharpened the debate. Hou, Xue and Zhang (2020) asked how many anomalies survive when tiny stocks count for little, and rebuilt 452 anomalies. They weighted stocks by market value and set group cut-offs using NYSE stocks only, two choices that limit the influence of the tiniest stocks, called micro-caps. About two thirds of the anomalies then failed even the conventional test. Jensen, Kelly and Pedersen (2023) asked whether an assessment that uses the evidence from all factors at once would be kinder, and rebuilt 153 factors in 93 countries. They used a Bayesian method that pulls each factor's estimate toward what similar factors suggest, and concluded that most factors do replicate. Because much of the disagreement lay in each study's code, Chen and Zimmermann (2022) published open code and data for more than 200 predictors, so that anyone could check. Respected researchers using largely the same data reached opposite conclusions, because they asked slightly different questions and applied different standards.
+Two major replication studies reached different conclusions. Hou, Xue and Zhang (2020) reconstructed 452 anomalies using value-weighted portfolios and NYSE-based breakpoints to reduce the influence of very small stocks, known as micro-caps. Under these conditions, about two thirds of the anomalies failed conventional statistical tests. In contrast, Jensen, Kelly and Pedersen (2023) examined 153 factors across 93 countries using a Bayesian approach that combines information across related factors. They concluded that most factors could be replicated. Chen and Zimmermann (2022) also published open code and data for more than 200 predictors to make replication easier. These studies show that researchers can reach different conclusions because they use different portfolio construction methods, statistical tests, and definitions of replication.
 
-At stake is the credibility of a whole field. If most anomalies are false, much of the factor-investing industry rests on noise. If most are real but fade after publication, investors are learning from research and trading the patterns away. The answer depends less on the data than on the rules of evidence, so this chapter asks the reader to think about which rules suit which purpose. 
+The debate matters for both financial research and investment practice. If most anomalies result from data mining, many factor-based investment strategies may rely on unreliable patterns. If anomalies are real but weaken after publication, the decline may reflect investors exploiting and reducing the opportunities. The key issue is therefore not simply how many anomalies survive, but how researchers evaluate the evidence.
 
-The question of this chapter is: \textbf{how many published cross-sectional return predictors hold up once micro-caps, multiple testing and publication are accounted for?}
+This chapter asks: \textbf{How many published cross-sectional return predictors remain reliable after accounting for micro-caps, multiple testing, and the effects of publication?}
 
-The lab in Section~\ref{sec:19-lab} uses the free Open Source Asset Pricing data of Chen and Zimmermann. It applies the standards of Hou, Xue and Zhang (2020) and of Jensen, Kelly and Pedersen (2023) to the same predictors, and it measures the decay found by McLean and Pontiff (2016). The goal is to see why careful researchers reached opposite conclusions, and which choices drive the difference.
-
+The lab in Section~\ref{sec:19-lab} uses the publicly available Open Source Asset Pricing data from Chen and Zimmermann. It applies the methods of Hou, Xue and Zhang (2020) and Jensen, Kelly and Pedersen (2023) to the same predictors and examines the decline in returns documented by McLean and Pontiff (2016). The goal is to understand why different studies reach different conclusions and which methodological choices explain the differences.
 
 \section{Foundations}
 \label{sec:19-foundations}
 
 \subsection{The efficient market hypothesis}
 
-Section~\ref{sec:01-efficient-markets} introduced the efficient market hypothesis and Fama's (1970) three forms, weak, semi-strong and strong. The debate in this chapter concerns the semi-strong form\index{efficient market hypothesis!semi-strong form}: whether publicly available characteristics of firms, such as their valuation ratios or past returns, predict returns beyond what risk justifies.
+Section~\ref{sec:01-efficient-markets} introduced the efficient market hypothesis and Fama's (1970) three forms: weak, semi-strong, and strong. This chapter focuses on the semi-strong form\index{efficient market hypothesis!semi-strong form}, which states that stock prices reflect all publicly available information. If markets are semi-strong efficient, characteristics such as valuation ratios and past returns should not predict abnormal returns after accounting for risk.
 
 \subsection{The joint-hypothesis problem}
 
-Section~\ref{sec:01-efficient-markets} also introduced the joint-hypothesis problem. A strategy that beats a model such as the CAPM\index{capital asset pricing model (CAPM)} shows either that the market is inefficient or that the model is wrong, and the two cannot be separated (Fama 1970). For anomalies this has a direct consequence. One researcher can read the same evidence as mispricing\index{mispricing}, and another as a reward for a risk the model leaves out.
+The joint-hypothesis problem, introduced in Section~\ref{sec:01-efficient-markets}, makes market efficiency difficult to test. If a trading strategy outperforms a benchmark such as the CAPM\index{capital asset pricing model (CAPM)}, the result may indicate either market inefficiency or a weakness in the pricing model (Fama 1970). The same evidence can therefore support two explanations: \term{mispricing}\index{mispricing} or compensation for risks not captured by the model.
 
 \subsection{Anomalies}
 
-An \textbf{anomaly}\index{anomaly|textbf} is a pattern in returns that a benchmark asset pricing model cannot explain. It is a characteristic, such as a valuation ratio or a past return, that predicts future returns after adjusting for the model's risk factors. Anomalies are usually found with \term{portfolio sorts}\index{portfolio sort} and long--short returns (Section~\ref{sec:05-foundations}). They are judged by the t-statistic\index{t-statistic} of the average return or of the alpha\index{alpha}.
+An \textbf{anomaly}\index{anomaly|textbf} is a pattern in stock returns that a standard asset-pricing model cannot explain. For example, a stock characteristic may predict future returns even after adjusting for known risk factors. Researchers typically identify anomalies using \term{portfolio sorts}\index{portfolio sort} and long--short strategies (Section~\ref{sec:05-foundations}). Statistical significance is usually measured by the t-statistic\index{t-statistic} of the average return or the estimated alpha\index{alpha}.
 
 \subsection{Replication, reproduction and robustness}
 
-Terms are used loosely, but a useful distinction is:
+Researchers use several approaches to determine whether published findings are reliable:
 
 \begin{itemize}
-  \item \term{Reproduction}\index{reproduction|textbf}: the same data and code give the same numbers. It checks for errors.
-  \item \textbf{Pure replication}\index{replication!pure, scientific and out-of-sample|textbf}: the same method on the same kind of data, perhaps rebuilt independently, gives the same result. It checks that the finding is not an artifact of one implementation.
-  \item \textbf{Scientific replication} or \term{robustness}\index{robustness|textbf}: different but reasonable choices of method, sample or market give a similar result. It checks that the finding is about the world, not about the choices.
-  \item \textbf{Out-of-sample replication}: the result holds in data not used to find it, such as later years or other countries.
+ \item \term{Reproduction}\index{reproduction|textbf}: Using the same data and code to obtain the original results.
+ 
+ \item \textbf{Pure replication}\index{replication!pure, scientific and out-of-sample|textbf}: Applying the same method to comparable data, possibly with independent code, to confirm the findings.
+ 
+ \item \textbf{Scientific replication} or \term{robustness}\index{robustness|textbf}: Testing whether the findings remain similar under different reasonable methods, samples, or markets.
+ 
+ \item \textbf{Out-of-sample replication}: Testing whether the results continue to hold in new data, such as later periods or other countries.
 \end{itemize}
 
-The two sides of this chapter's debate differ largely in which of these they demand.
+The debate over financial anomalies depends partly on which of these standards researchers use.
 
 \subsection{Publication bias}
 
-Journals are more likely to publish significant results. If only strong in-sample\index{in-sample versus out-of-sample} results are published, the published estimates are too high on average, even if every study was done honestly. The reason is that the published set has been selected for luck as well as for truth. Part E of this chapter's lab measures how large this effect can be.
+Academic journals are more likely to publish statistically significant findings. As a result, published studies may report stronger effects than actually exist, even when researchers follow proper methods. This is known as \term{publication bias}. When studies are selected based on strong in-sample\index{in-sample versus out-of-sample} results, some of their apparent success may come from chance. Part E of this chapter's lab examines the size of this effect.
 
 \subsection{Shrinkage}
 
-Suppose many noisy estimates are made at once. Each one can be improved by pulling it toward the average of all of them. Noisy estimates are pulled more, and precise ones less. A very high estimate is more likely to be partly luck than a moderate one, so pulling it back makes it more accurate on average. This idea comes from \term{empirical Bayes}\index{empirical Bayes|textbf} statistics (Efron and Morris 1975). It is called ``empirical'' because the data themselves supply the average toward which the estimates are pulled. It is the basis of the defense's method.
+When researchers estimate many factors, some estimates will be unusually high or low because of random noise. \term{Shrinkage} adjusts these estimates toward a common average to improve their reliability. Estimates with greater uncertainty receive larger adjustments, while more precise estimates change less.
 
-\textbf{Worked example.} One hundred honest researchers each test a different trading signal, and none of the signals has any real predictive power. By chance, about five will find t-statistics beyond $\pm 1.96$, and those five publish (Figure~\ref{fig:19-pubbias}). Every published paper reports a significant result, yet none of the results is real. A reader who saw only the journals would find a literature with a 100\% success rate.
+This approach is closely related to \term{empirical Bayes}\index{empirical Bayes|textbf} methods (Efron and Morris 1975), which use information from all estimates to improve individual estimates. Shrinkage is an important part of the statistical approach used to defend the reliability of published anomalies.
+
+\textbf{Worked example.} Suppose 100 researchers independently test different trading signals, and none has any real predictive power. Using a 5\% significance level, about five studies will report statistically significant results purely by chance. If only those five studies are published, every published study appears successful, even though none has identified a real effect (Figure~\ref{fig:19-pubbias}). This example shows how publication bias can make a collection of unreliable findings appear convincing.
 
 \begin{figure}[htbp]
 \centering

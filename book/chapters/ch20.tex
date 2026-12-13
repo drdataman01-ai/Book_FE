@@ -29,89 +29,107 @@
 \label{ch:20}
 \providecommand{\term}[1]{\emph{#1}}
 
-The same kind of software that recognizes faces in photographs, translates languages and recommends films is now marketed as a way to pick stocks, and several exchange-traded funds advertise that they are run by artificial intelligence. It is natural to wonder whether tools that work so well elsewhere can see patterns in the stock market that human researchers have missed. This chapter asks what the evidence shows.
+Machine learning has become an important tool in financial markets. Investment firms use it to analyze stocks, identify trading opportunities, and manage portfolios. Some exchange-traded funds even advertise their use of artificial intelligence. But can machine learning identify patterns in stock returns that traditional statistical models miss? More importantly, can those patterns lead to profitable investments?
 
-For half a century the standard tool for predicting stock returns was linear regression, and Chapter~\ref{ch:06} showed how modest its results were. By the late 2010s two things had changed. First, the factor zoo had produced nearly a hundred characteristics that might predict returns, far more than a regression can combine reliably. Second, machine-learning methods that handle many inputs and curved relationships had matured in other fields. Gu, Kelly and Xiu (2020) brought the two together. They used about 30,000 U.S. stocks from 1957 to 2016 and 94 characteristics. Neural networks\index{neural network} and regression trees\index{regression tree} roughly doubled the performance of the best regression-based strategies. Most of the gain came from capturing interactions between familiar signals.
+For decades, linear regression was the standard approach to predicting stock returns, although its forecasting performance was often limited, as discussed in Chapter~\ref{ch:06}. By the late 2010s, researchers had identified nearly a hundred stock characteristics that might predict returns. Machine-learning methods offered a way to combine these variables and capture nonlinear relationships. Gu, Kelly and Xiu (2020) tested this approach using approximately 30,000 U.S. stocks from 1957 to 2016 and 94 characteristics. They found that neural networks\index{neural network} and regression trees\index{regression tree} roughly doubled the performance of leading regression-based methods. Much of the improvement came from capturing interactions among known predictors.
 
-The study changed both research and practice. \term{Machine learning} became a standard tool of empirical asset pricing, and funds and exchange-traded funds branded with artificial intelligence followed. The study also started a debate about what the gains mean. Kelly, Malamud and Zhou (2024), puzzled that predictions improved as models grew, argued that very large models can predict better than small ones, which they called a ``\term{virtue of complexity}''. Avramov, Cheng and Metzker (2023) asked whether the predictability can be traded, and found that much of it comes from small, hard-to-trade stocks and fades after costs. Nagel (2025) questioned whether an investor could have captured the reported gains in real time.
+These findings encouraged the use of \term{machine learning} in asset pricing, but also raised questions about its practical value. Kelly, Malamud and Zhou (2024) argued that larger, more complex models can sometimes predict returns better than simpler models, calling this the ``\term{virtue of complexity}.'' However, Avramov, Cheng and Metzker (2023) found that much of the predictability came from small, difficult-to-trade stocks, with profits declining after trading costs. Nagel (2025) further questioned whether investors could have achieved the reported performance in real time.
 
-The stakes are practical. If machine learning finds predictability that linear models miss, it belongs in every quantitative toolkit. If its gains vanish in tradable stocks after costs, the label promises more than it delivers. 
+The distinction between forecasting accuracy and investment profitability is important. A model may predict returns better than linear regression but still fail to generate profits after trading costs. This chapter therefore asks: \textbf{Do machine-learning models find return predictability\index{return predictability} that traditional linear models miss, and can investors profit from it?}
 
-The question of this chapter is: \textbf{do machine-learning models find return predictability\index{return predictability} that traditional linear models miss, and can it be turned into profitable portfolios?}
-
-This chapter explains the essentials of regularized regression, random forests, gradient boosting and neural networks. Readers who want a fuller, step-by-step introduction to these methods, with code, can consult the chapters on supervised learning and regularization in Kuo (2024a). The lab in Section~\ref{sec:20-lab} repeats the horse race of Gu, Kelly and Xiu (2020) on 149 free portfolios from the Kenneth R. French Data Library, with the Goyal--Welch predictors of Chapter~\ref{ch:06}. It checks whether machine learning beats linear models out of sample, and whether the gain survives trading costs.
-
+The chapter reviews regularized regression, random forests, gradient boosting, and neural networks. Readers seeking more detailed explanations and Python examples can consult the chapters on supervised learning and regularization in Kuo (2024a). The lab in Section~\ref{sec:20-lab} revisits the study by Gu, Kelly and Xiu (2020), using 149 publicly available portfolios from the Kenneth R. French Data Library and the Goyal--Welch predictors introduced in Chapter~\ref{ch:06}. The goal is to test whether machine learning improves out-of-sample predictions and whether those improvements remain profitable after trading costs.
 
 \section{Foundations}
 \label{sec:20-foundations}
 
-This section begins by distinguishing the two kinds of question a return forecast can answer, and explains why this chapter focuses on the \term{cross-section} of stocks. It then introduces machine learning through a linear regression of stock returns on a few characteristics, and asks an obvious question: why not add every predictor available? The answer is overfitting, and the section closes by introducing regularization as its remedy.
+Stock return forecasting involves two different questions: predicting when returns will be higher and identifying which stocks will outperform others. This section explains the difference between time-series and cross-sectional forecasting, introduces a simple regression model, and discusses why adding more predictors can lead to overfitting. It also reviews the bias--variance trade-off, which helps explain why more complex models do not always produce better forecasts.
 
 \subsection{Time-series and cross-sectional questions}
 \label{sec:20-crosssection}
 
-Return data have two dimensions, time and assets, and a forecasting model can work along either one. The two directions answer different questions.
+Stock return data contain two dimensions: time and assets. Forecasting models can focus on either dimension, depending on the research question.
 
-A \textbf{time-series}\index{regression!time-series|textbf} question follows one asset, or the market as a whole, over many periods. Its question is \emph{when}: will the market do better next month than usual? The factor model of Equation~\eqref{eq:04-ff3}, which tracks one asset's return against the factors month by month, is a time-series regression, and so is the predictive regression of the market's return on the dividend yield in Chapter~\ref{ch:06}.
+A \textbf{time-series}\index{regression!time-series|textbf} model predicts how an asset's return changes over time. For example, will the market return next month be higher than usual? The factor regression in Equation~\eqref{eq:04-ff3} and the market return prediction using dividend yields in Chapter~\ref{ch:06} are examples of time-series regressions.
 
-A \textbf{cross-sectional}\index{regression!cross-sectional|textbf} question looks across many assets at the same time. Its question is \emph{which}: which stocks will do better than others next month? The simplest tool is a cross-sectional regression. In month $t$, it regresses each stock's next-month excess return on characteristics $\mathbf{z}_{i,t}$ known at the end of the month, such as size, book-to-market or momentum:
+A \textbf{cross-sectional}\index{regression!cross-sectional|textbf} model compares returns across stocks. Its main question is which stocks are likely to outperform others next month. A common approach regresses next month's excess returns on current stock characteristics, such as size, book-to-market, and momentum:
+
 \begin{equation}
-  R^{e}_{i,t+1} = a_t + \mathbf{c}_t^{\top} \mathbf{z}_{i,t} + e_{i,t+1}, \qquad i = 1, \dots, N.
-  \label{eq:20-xs}
+ R^{e}_{i,t+1} = a_t + \mathbf{c}_t^{\top} \mathbf{z}_{i,t} + e_{i,t+1}, \qquad i = 1, \dots, N.
+ \label{eq:20-xs}
 \end{equation}
-The slope $\mathbf{c}_t$ measures how much return each characteristic was associated with in that month. Fama and French (1992) used this design to show that size and book-to-market, not beta, explained the differences in average returns across U.S. stocks. A single month's slopes are very noisy. The regression is therefore run every month, and the slopes are averaged over time. This is the Fama--MacBeth\index{regression!Fama--MacBeth} procedure of Section~\ref{sec:04-factors}, applied to characteristics rather than betas.
 
-The most common cross-sectional tool, however, is the \textbf{portfolio sort}\index{portfolio sort|textbf} of Chapter~\ref{ch:03}, which ranks stocks on a characteristic each month, groups them into deciles and buys the top decile while selling the bottom one. Sorts do not assume a straight-line relationship, but they handle only one or two characteristics at a time, whereas regressions and the machine-learning models of this chapter can handle many at once.
+Here, $\mathbf{z}_{i,t}$ represents the characteristics of stock $i$ at time $t$, and $\mathbf{c}_t$ measures their relationships with next month's returns. Fama and French (1992) used cross-sectional analysis to show that size and book-to-market helped explain differences in average stock returns beyond market beta. Because monthly estimates are noisy, researchers often estimate the regression each month and average the coefficients over time. This is the Fama--MacBeth\index{regression!Fama--MacBeth} procedure introduced in Section~\ref{sec:04-factors}.
 
-The two kinds of question differ sharply in how much data they offer. A century of monthly data gives about 1,200 observations for the market's time series. A single month of U.S. stocks gives several thousand observations for the cross-section, and every month adds a new set. This is why most of the machine-learning evidence concerns cross-sectional questions. It is also why this chapter, unlike Chapter~\ref{ch:06}, is mainly about the cross-section. Gu, Kelly and Xiu\index{Gu, Kelly and Xiu (2020)} (2020), the study at the center of the chapter, asked which stocks would do better than others. They judged their models by long--short portfolios built from decile sorts on the models' forecasts.
+Another common approach is the \textbf{portfolio sort}\index{portfolio sort|textbf} introduced in Chapter~\ref{ch:03}. Stocks are ranked by a characteristic and divided into groups, often deciles. A long--short strategy buys stocks in the highest group and sells those in the lowest. Portfolio sorts can capture nonlinear relationships but usually examine only one or two characteristics at a time. Regression and machine-learning models can combine many characteristics.
+
+Cross-sectional models also have a data advantage. A century of monthly market returns provides about 1,200 observations, while a single month may contain several thousand stocks. Combining stocks across months creates millions of observations, although returns within the same month are not independent. This large dataset makes cross-sectional forecasting attractive for machine learning.
+
+Gu, Kelly and Xiu\index{Gu, Kelly and Xiu (2020)} (2020) focused on predicting which stocks would outperform others. They evaluated their models using long--short portfolios formed by sorting stocks into deciles based on predicted returns. This chapter follows the same cross-sectional approach.
 
 \subsection{Starting from a simple factor model}
 \label{sec:20-simple}
 
-The simplest cross-sectional model of expected returns\index{return!expected} regresses each stock's next-month excess return\index{return!excess} on a few characteristics chosen in advance. Unlike Equation~\eqref{eq:20-xs}, which is estimated month by month, it pools all stocks and months into a single regression with one set of slopes. Gu, Kelly and Xiu\index{Gu, Kelly and Xiu (2020)} (2020) used the three with the longest record in the literature: size, book-to-market\index{book-to-market ratio} and momentum\index{momentum}. For stock $i$ at the end of month $t$, the model is
+A simple cross-sectional forecasting model uses a few stock characteristics to predict next month's excess return\index{return!excess}. Unlike the monthly regressions in Equation~\eqref{eq:20-xs}, this approach combines observations across stocks and months to estimate one set of coefficients.
+
+Gu, Kelly and Xiu\index{Gu, Kelly and Xiu (2020)} (2020) began with three widely studied characteristics: size, book-to-market\index{book-to-market ratio}, and momentum\index{momentum}. Their benchmark model was
+
 \begin{equation}
-  R^{e}_{i,t+1} = \alpha + \beta_1\,\text{size}_{i,t} + \beta_2\,\text{bm}_{i,t} + \beta_3\,\text{mom}_{i,t} + \varepsilon_{i,t+1}.
-  \label{eq:20-ols3}
+ R^{e}_{i,t+1} = \alpha + \beta_1\,\text{size}_{i,t} + \beta_2\,\text{bm}_{i,t} + \beta_3\,\text{mom}_{i,t} + \varepsilon_{i,t+1}.
+ \label{eq:20-ols3}
 \end{equation}
-They called this benchmark OLS-3, after the ordinary least squares\index{regression!ordinary least squares (OLS)} method used to estimate it.
 
-This familiar regression already contains every ingredient of machine learning. In \term{supervised learning}\index{machine learning!supervised|textbf}, a model learns from examples whose outcomes are known. The inputs are called \term{features}\index{features and targets|textbf}; here they are the three characteristics. The outcome is called the \textbf{target}; here it is next month's return. The examples are past stock-months. Learning means choosing the coefficients so that the model's predictions are close to the targets in these examples. ``Close'' is measured by a \textbf{loss function}\index{loss function|textbf}, and OLS uses the sum of squared errors\index{loss function!squared-error (MSE)}. Once the coefficients are learned, the model is applied to today's characteristics to forecast next month's returns. A linear regression is therefore the simplest supervised learner. OLS-3 is a strong benchmark precisely because it is simple: three slopes estimated from millions of stock-months carry very little estimation error\index{estimation error}.
+They called this model OLS-3 because it uses three predictors estimated by ordinary least squares\index{regression!ordinary least squares (OLS)}.
 
-Machine learning generalizes this model in two directions. It allows many more features, and it allows the relationship between features and returns to take a more flexible shape than a straight line. In general, a model maps a vector of characteristics $\mathbf{z}_{i,t}$, known at the end of month $t$, to a forecast of next month's return:
+This regression is also a basic form of \term{supervised learning}\index{machine learning!supervised|textbf}. The stock characteristics are the \term{features}\index{features and targets|textbf}, next month's return is the target, and past stock-month observations form the training data. The model estimates coefficients by minimizing a \term{loss function}\index{loss function|textbf}, which for OLS is the sum of squared errors\index{loss function!squared-error (MSE)}.
+
+OLS-3 provides a useful benchmark because it uses only three predictors and can be estimated from a large sample. Its simplicity reduces \term{estimation error}\index{estimation error} and limits overfitting.
+
+Machine learning extends this approach by allowing more predictors, nonlinear relationships, and interactions among characteristics. In general, expected excess returns\index{return!expected} can be written as
+
 \begin{equation}
-  E_t[R^{e}_{i,t+1}] = g(\mathbf{z}_{i,t})
-  \label{eq:20-g}
+ E_t[R^{e}_{i,t+1}] = g(\mathbf{z}_{i,t})
+ \label{eq:20-g}
 \end{equation}
-Equation~\eqref{eq:20-ols3} is the special case in which $g$ is a weighted sum of three characteristics. Machine learning lets the data choose $g$ from a richer family, with more characteristics, curves and interactions.
 
-The data form a \term{panel}\index{panel data|textbf}: many assets observed over many months. A study of U.S. stocks may have several thousand stocks in each month and several hundred months, so that the number of stock-months runs into the millions, even though the number of independent months is only a few hundred. The function $g$ is the same for every stock and every month, which is what lets the model learn from all of them at once.
+Here, $\mathbf{z}_{i,t}$ contains the stock characteristics available at time $t$, and $g$ is the function used to predict returns. In OLS-3, $g$ is a linear combination of three characteristics. Machine-learning models allow $g$ to take more flexible forms.
+
+The data form a \term{panel}\index{panel data|textbf}, containing many stocks observed over many months. The model uses the same forecasting function $g$ across stocks and time, allowing it to learn from millions of stock-month observations. However, the number of independent time periods remains much smaller than the total number of observations.
 
 \subsection{Why not use every predictor?}
 \label{sec:20-why}
 
-If three characteristics predict returns, a natural question follows: why not use every predictor available, in pursuit of the best possible forecast? The supply is enormous. 
-Cochrane (2011) called the growing list of proposed factors a ``zoo,'' and Harvey, Liu and Zhu (2016) counted more than 300 of them.
-Gu, Kelly and Xiu used 94 firm characteristics, their interactions with eight macroeconomic variables, and industry indicators, for 920 inputs in all.
+If three stock characteristics help predict returns, why not include every available predictor? Researchers have identified hundreds of potential return predictors. Cochrane (2011) called this growing collection the ``factor zoo,'' while Harvey, Liu and Zhu (2016) documented more than 300 proposed factors.
 
-Adding predictors always looks good on the data used to fit the model. An OLS regression with an extra predictor can never fit the training data worse than one without it. A regression that uses every available predictor, the \term{kitchen-sink regression}\index{regression!kitchen-sink|textbf}, therefore can fit the training data best.
+Gu, Kelly and Xiu used 94 firm characteristics, interactions with eight macroeconomic variables, and industry indicators, producing 920 inputs.
 
-Out of sample, the result is the opposite. In Gu, Kelly and Xiu's test period, OLS-3 had a small positive out-of-sample $R^2$. OLS with all 920 inputs had an out-of-sample $R^2$ of $-3.46\%$, far worse than forecasting zero (Figure~\ref{fig:20-gkx}). In Chapter~\ref{ch:06}, the kitchen sink of fourteen market predictors also forecast worse than the historical mean. The reason is the same in both cases. Each coefficient is estimated with error. When the true signal is weak, many predictors fit the training sample well by chance. OLS cannot tell a predictor that carries information from one that happened to fit, so it gives both large coefficients. The model has learned the noise in the training sample along with the signal. This is \textbf{overfitting}\index{overfitting|textbf}. Its opposite, a model too simple to capture real effects, is \term{underfitting}\index{underfitting|textbf}.
+Adding predictors generally improves a model's fit to its training data. An OLS regression with more predictors cannot have a higher training error than the same regression with fewer predictors. A model that includes every available variable, often called a \term{kitchen-sink regression}\index{regression!kitchen-sink|textbf}, may therefore appear highly accurate during training.
 
-An overfit model looks best on the very data it was fitted to, so the training error cannot reveal the problem. Only data the model has not seen can. The question is therefore not whether to use more predictors, but how much complexity the data can support. The next subsection gives a way to think about that question.
+However, better training performance does not guarantee better forecasts. In Gu, Kelly and Xiu's study, OLS-3 achieved a small positive out-of-sample $R^2$, while OLS with all 920 inputs produced an out-of-sample $R^2$ of $-3.46\%$. The larger model performed worse than simply predicting zero excess returns (Figure~\ref{fig:20-gkx}). Chapter~\ref{ch:06} reported a similar result: combining fourteen market predictors produced worse forecasts than the historical mean.
+
+The problem is \textbf{overfitting}\index{overfitting|textbf}. When stock returns contain substantial noise, a model with many predictors may learn random patterns that do not persist in new data. The opposite problem is \term{underfitting}\index{underfitting|textbf}, where a model is too simple to capture meaningful relationships.
+
+These results show why out-of-sample testing matters. A model should be judged by its ability to predict new returns, not by how closely it fits historical data. The challenge is to find the right level of model complexity.
 
 \subsection{Overfitting and the bias--variance trade-off}
 \label{sec:20-biasvar}
 
-Using every available predictor does not necessarily produce better forecasts, as the previous subsection showed. The reason lies in the bias--variance trade-off, which describes the two different ways a forecast can go wrong.
+The \term{bias--variance trade-off}\index{bias--variance trade-off|textbf} explains why more complex models do not always produce better forecasts.
 
-Imagine that the same model is estimated many times, each time on a different sample of training data. \term{Bias}\index{bias (of an estimator)|textbf} is how far the average of the resulting forecasts lies from the truth; a model that leaves out a real effect misses in the same direction however many samples it sees. \term{Variance}\index{variance|textbf} is how widely the forecasts scatter around their own average; a model with many parameters has high variance, because each new sample moves its estimates a long way.
+\term{Bias}\index{bias (of an estimator)|textbf} measures systematic prediction errors caused by a model's assumptions. For example, a linear model may miss an important nonlinear relationship. \term{Variance}\index{variance|textbf} measures how much a model's predictions would change if it were trained on different samples. Complex models often have higher variance because their estimates are more sensitive to the training data.
 
-A forecast's expected squared error can be split into three parts:
+Under the standard squared-error framework, expected forecast error can be divided into three components:
+
 \begin{equation}
-  \text{Expected forecast error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible error}.
-  \label{eq:20-biasvar}
+ \text{Expected forecast error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible error}.
+ \label{eq:20-biasvar}
 \end{equation}
-The \term{irreducible error}\index{irreducible error|textbf} is the part of the return that is pure noise, which no model can predict. The \textbf{bias}, squared here, comes from a model that is systematically wrong. The \textbf{variance} comes from estimating the model on one particular sample of data. Only the bias and the variance depend on the model, and they move in opposite directions. Adding parameters lowers bias, because the model can capture more of the true relationship. But it raises variance, because there is more to estimate from the same data. This is the \term{bias--variance trade-off}\index{bias--variance trade-off|textbf}. Geman, Bienenstock and Doursat (1992) set it out for neural networks, and it applies to every model in this chapter. As Figure~\ref{fig:09-biasvar} shows, total error is lowest at an intermediate level of complexity.
+
+The \term{irreducible error}\index{irreducible error|textbf} represents unpredictable noise that no model can eliminate. Bias reflects systematic errors, while variance reflects sensitivity to the training sample.
+
+Increasing model complexity can reduce bias by capturing more relationships, but it can also increase variance and lead to overfitting. Simpler models tend to have lower variance but may miss important patterns. This balance is known as the bias--variance trade-off, discussed by Geman, Bienenstock and Doursat (1992) in the context of neural networks.
+
+As Figure~\ref{fig:09-biasvar} illustrates, the best forecasting model is not necessarily the most complex one. The goal is to find a model that captures meaningful patterns without fitting too much noise.
+
 
 \providecolor{fegray}{HTML}{4D4D4D}
 

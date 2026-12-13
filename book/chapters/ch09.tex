@@ -21,9 +21,13 @@ Using the method in practice, however, raised a difficulty that took decades to 
 
 The question became pressing as optimization is applied to practice. Pension funds, endowments and later robo-advisers built portfolios with it, and they found that the portfolios it produced were often extreme: a few assets received most of the money, and others were sold short, that is, borrowed and sold in a bet that their prices would fall. Researchers proposed repairs that make the optimizer less sensitive to errors in its inputs. 
 
-Jagannathan and Ma (2003), puzzled that a \term{constraint} could help, showed that when inputs are estimated, simply forbidding short sales keeps the portfolio from betting heavily on estimates that are probably wrong. Because the optimizer seeks out extreme risk estimates that are mostly noise, Ledoit and Wolf (2004) showed how to pull them toward more ordinary values before using them. 
+Jagannathan and Ma (2003) started from a puzzle. Practitioners had found that forbidding short sales improved their optimized portfolios, even though in theory a \term{constraint} can only make a portfolio worse, because it removes choices the optimizer would otherwise use. Jagannathan and Ma explained why the rule helps when the inputs are estimated. The assets the optimizer most wants to sell short are often those whose risks are most distorted by noise, so forbidding short sales keeps it from betting heavily on estimates that are probably wrong.
 
-DeMiguel, Garlappi and Uppal (2009) then put the whole approach to the test. They compared fourteen optimized strategies, several with such repairs built in, against the simplest rule there is: put an equal amount of money in every asset. None of the fourteen beat it consistently out of sample. Kirby and Ostdiek (2012) replied that simpler rules, which use fewer estimates and trade less, can beat equal weighting, and the debate between these two views runs through this chapter.
+Ledoit and Wolf (2004) addressed a related problem in the risk estimates. The optimizer is drawn to extreme values, such as an asset whose risk looks unusually low or two assets whose correlation looks unusually high, and it places large bets on them even though such values are mostly noise. Ledoit and Wolf showed how to pull each estimate part of the way toward a more ordinary value before the optimizer uses it.
+
+DeMiguel, Garlappi and Uppal (2009) then tested whether these repairs were enough. They compared fourteen optimized strategies, several with such repairs built in, against the simplest rule there is, which puts an equal amount of money in every asset. None of the fourteen beat it consistently out of sample, that is, on data that had not been used to estimate the inputs.
+
+Kirby and Ostdiek (2012) replied that the test was tilted in favor of equal weighting, and that simpler rules, which use fewer estimates and trade less, can beat it. The debate between these two views runs through the rest of this chapter.
 
 The implications are large for anyone who builds portfolios. If optimization cannot beat equal weighting, the sophisticated models used in practice add \term{estimation error} rather than value, and an investor should prefer simple rules unless the inputs are unusually reliable. 
 
@@ -500,8 +504,6 @@ The \textbf{strong form} asks whether classic mean--variance optimization, using
 \textbf{The challenge (DeMiguel, Garlappi and Uppal 2009).} DeMiguel, Garlappi and Uppal (DGU) compared fourteen optimized strategies, including constrained, Bayesian and mixed rules, with 1/N on seven data sets. None beat 1/N consistently. They estimated that sample mean--variance would need about 3,000 months of data to win with 25 assets and about 6,000 with 50, against only about 1,100 months of U.S. stock data.
 
 \textbf{The response (Kirby and Ostdiek 2012).} Kirby and Ostdiek argued that DGU's design favored 1/N. In their tests mean--variance often beat 1/N before costs, but heavy trading erased the gain. Two simpler rules did better even after high costs: \term{volatility timing}\index{volatility targeting|textbf}, with weights proportional to one over each asset's variance, and \term{reward-to-risk timing}, with weights proportional to average return divided by variance. Both ignore correlations and trade little.
-
-The literature therefore agrees that sample mean--variance loses to 1/N, and disagrees on the weak form, where the answer depends on costs, turnover and the assets used.
 
 \section{Lab~\thechapter: Optimized Portfolios Against 1/N}
 \label{sec:12-lab}
