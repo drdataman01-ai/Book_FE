@@ -16,7 +16,11 @@ Labs:
 - Lab 22: added README.md, requirements.txt, .gitignore, data/.gitkeep and tests/test_lab22.py (7 tests). No
   walkthrough notebook yet.
 - Removed `__pycache__` folders.
-- Lab 23 is still missing from the labs folder.
+- Lab 23 added (`ch23-market-models/`): lab23.py (Parts A-F and the robustness checks), fintest/mdfm.py,
+  lab23_finetune_colab.ipynb (TimesFM fine-tuning on a GPU, walk-forward in five folds), lab23_walkthrough.ipynb,
+  README, requirements and 12 tests. Bars come from Yahoo Finance through yfinance (or local CSVs with --bars-dir);
+  the French-library fallback needs no bars. Tested on simulated data with stand-ins; the Kronos, Chronos-Bolt and
+  TimesFM adapters and the notebook have not been run (no network or GPU in the build environment).
 
 Book (chapters/):
 
@@ -27,6 +31,9 @@ Book (chapters/):
 - ch05.tex and ch05-infographic.tex: "a few thousand" rules changed to "about 1,800" (the code tests 1,764).
 - ch09.tex and ch09-infographic.tex: removed the turnover figures that came from a simulated run (74% against 3%).
 - ch19.tex: noted that the rebuilt option strategies start in 1990, so October 1987 appears only in Cboe's histories.
+- ch23.tex and datasources.tex: Lab 23's bars now come from Yahoo Finance through yfinance instead of Stooq
+  (Stooq stays for Chapter 5); the lab section names the repository folder and the fine-tuning notebook and cites
+  Lab Figures 23.4 and 23.5.
 - ch22.tex: Part D is retrained yearly, not monthly; Part B uses a shallow random-feature network; the robustness
   check with large-stock factors (not in the code) replaced by the 120-month window that the code runs.
 - Lab figures that the code produces but the book never cited are now cited in Labs 3, 4, 5 (5.4-5.5), 6, 12 (12.1),

@@ -34,7 +34,7 @@ The question is whether a model with millions of parameters, trained on market d
 
 The question of this chapter is: \textbf{can foundation models pretrained or fine-tuned on financial market data beat both general-purpose foundation models and econometric benchmarks such as GARCH and HAR in forecasting volatility?}
 
-The lab in Section~\ref{sec:23-lab} runs the core volatility comparisons of Shi et al.\ (2025) and Goel et al.\ (2025) on free daily market data. It uses Stooq price bars where a free key is available, and a fallback that uses only the Kenneth R. French Data Library. The goal is to see whether models trained on market data really beat GARCH under a fair test.
+The lab in Section~\ref{sec:23-lab} runs the core volatility comparisons of Shi et al.\ (2025) and Goel et al.\ (2025) on free daily market data. It uses daily price bars from Yahoo Finance, read with the free \texttt{yfinance} package, and a fallback that uses only the Kenneth R. French Data Library. The goal is to see whether models trained on market data really beat GARCH under a fair test.
 
 
 \section{Foundations}
@@ -153,13 +153,13 @@ Marconi tested Tiny Time Mixers (TTM) and Chronos on Treasury yield changes, eur
 \section{Lab~\thechapter: Market-Data Foundation Models Against GARCH}
 \label{sec:23-lab}
 
-\textbf{What you will explore:} whether foundation models trained or fine-tuned on market data forecast volatility better than GARCH and HAR. Part~A compares zero-shot forecasts, including those of Kronos, the model of Shi et al.\ (2025); Parts~B and~C follow the fine-tuning of TimesFM by Goel, Pasricha, Magris and Kanniainen (2025); Part~D compares Kronos's simulated price paths with those of a GARCH model; Part~E turns each forecast into a VaR; and Part~F repeats the main tests on data the models could not have seen. The models are the open small version of Kronos, TimesFM, Chronos-Bolt from Lab~\ref{ch:21}, GARCH(1,1) and HAR, and the data are daily OHLCV bars for major stock indices and exchange-traded funds from a free source such as Stooq, daily market returns from the Kenneth R. French Data Library\index{Kenneth French data library} and the VIX from FRED\index{FRED}. Because intraday data are not free, daily variance is measured by the Garman--Klass estimator of Equation~\eqref{eq:23-gk}, and every model forecasts tomorrow's value from data up to today. The zero-shot parts run on a laptop; fine-tuning TimesFM needs a GPU, such as one in a free cloud notebook.
+\textbf{What you will explore:} whether foundation models trained or fine-tuned on market data forecast volatility better than GARCH and HAR. Part~A compares zero-shot forecasts, including those of Kronos, the model of Shi et al.\ (2025); Parts~B and~C follow the fine-tuning of TimesFM by Goel, Pasricha, Magris and Kanniainen (2025); Part~D compares Kronos's simulated price paths with those of a GARCH model; Part~E turns each forecast into a VaR; and Part~F repeats the main tests on data the models could not have seen. The models are the open small version of Kronos, TimesFM, Chronos-Bolt from Lab~\ref{ch:21}, GARCH(1,1) and HAR, and the data are daily OHLCV bars for five broad exchange-traded funds and five single-country funds from Yahoo Finance, read with the free \texttt{yfinance} package, daily market returns from the Kenneth R. French Data Library\index{Kenneth French data library} and the VIX from FRED\index{FRED}. Because intraday data are not free, daily variance is measured by the Garman--Klass estimator of Equation~\eqref{eq:23-gk}, and every model forecasts tomorrow's value from data up to today. The zero-shot parts run on a laptop; fine-tuning TimesFM needs a GPU, such as one in a free cloud notebook, and the lab includes a notebook that runs the fine-tuning there. The code is in the repository folder \texttt{ch23-market-models/}.
 
 \begin{itemize}
   \item \textbf{Part A, zero-shot forecasts.} Kronos, TimesFM and Chronos-Bolt forecast next-day returns, scored by rank correlation across assets, and next-day variance, scored by MSE and QLIKE.
   \item \textbf{Part B, fine-tuned TimesFM.} TimesFM is fine-tuned on log variance and tested against GARCH and HAR with Diebold--Mariano and Giacomini--White tests.
-  \item \textbf{Part C, fine-tuning choices.} History lengths of 64, 128 and 512 days, and fine-tuning of the last layers only or with LoRA.
-  \item \textbf{Part D, synthetic paths.} One-year S\&P 500 paths from Kronos and from a Student-$t$ GARCH, scored on kurtosis and volatility clustering.
+  \item \textbf{Part C, fine-tuning choices.} History lengths of 64, 128 and 512 days, and fine-tuning of the last layers only or with LoRA (Lab Figure~\ref{ch:23}.5).
+  \item \textbf{Part D, synthetic paths.} One-year S\&P 500 paths from Kronos and from a Student-$t$ GARCH, scored on kurtosis and volatility clustering (Lab Figure~\ref{ch:23}.4).
   \item \textbf{Part E, risk.} Each variance forecast becomes a 99\% one-day VaR, backtested with the Kupiec and Christoffersen tests of Chapter~\ref{ch:08}.
   \item \textbf{Part F, clean data.} Parts A, B and E repeated on days after each model's public release only. This is the cleanest comparison (Lab Figures~\ref{ch:23}.1 to~\ref{ch:23}.3).
 \end{itemize}
@@ -169,7 +169,7 @@ Marconi tested Tiny Time Mixers (TTM) and Chronos on Treasury yield changes, eur
 % [Draft note: the figures and numbers are generated by running the lab on data at the time of publication. The book prints the results; the text above does not anticipate them.]
 
 \label{sec:23-stress}
-\textbf{Robustness checks.} Losses are reported separately for February to April 2020 and for 2022, asking whether any model reacts before the jump or only after it. On simulated GARCH data, GARCH is the correct model, so a foundation model that beats it is fitting noise. A large drop in accuracy on small-country indices would suggest that part of the major-index performance is memory. Finally, HAR takes a fraction of a second while a fine-tuned foundation model needs a GPU and hours, so the lab reports the QLIKE gain per hour of computation. When you have finished, compare what you saw with the published evidence summarized in Section~\ref{sec:23-verdict}.
+\textbf{Robustness checks.} Losses are reported separately for February to April 2020 and for 2022, asking whether any model reacts before the jump or only after it. On simulated GARCH data, GARCH is the correct model, so a foundation model that beats it is fitting noise. A large drop in accuracy on the single-country funds would suggest that part of the major-index performance is memory. Finally, HAR takes a fraction of a second while a fine-tuned foundation model needs a GPU and hours, so the lab reports the QLIKE gain per hour of computation. When you have finished, compare what you saw with the published evidence summarized in Section~\ref{sec:23-verdict}.
 
 \section{Where the evidence stands}
 \label{sec:23-verdict}
