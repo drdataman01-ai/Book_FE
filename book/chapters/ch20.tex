@@ -604,7 +604,107 @@ Reading from the inside out: hidden neuron $k$ computes a weighted sum of the ch
 
 A regression's coefficients come from a formula, but a network's weights do not, because no formula exists for them. They are found instead by the gradient descent of Section~\ref{sec:20-gbm}, applied to every weight at once.
 
-Training works as follows. The weights start at small random values. The slope of the loss with respect to every weight is then computed by an efficient use of the chain rule called \term{backpropagation}. Every weight takes a small step downhill, as in Equation~\eqref{eq:20-gd}. To save time, each step uses a small random batch of the training data rather than all of it. This is why the method is often called \term{stochastic} gradient descent\index{neural network!gradient descent}. One pass through all the training data is called an \term{epoch}, and training usually runs for many epochs.
+Training works as follows. The weights start at small random values, and each round of training then makes two passes through the network. In the forward pass (Figure~\ref{fig:20-forward}), the characteristics flow from left to right. Each hidden neuron forms its weighted sum and applies its activation, and the output neuron combines the results into a forecast, which is compared with the actual return. In the backward pass (Figure~\ref{fig:20-backprop}), the error flows the other way. An efficient use of the chain rule called \term{backpropagation}\index{backpropagation} sends the error back to each neuron and then to each weight that feeds it, and so computes the slope of the loss with respect to every weight. Every weight then takes a small step downhill, as in Equation~\eqref{eq:20-gd}. To save time, each step uses a small random batch of the training data rather than all of it. This is why the method is often called \term{stochastic} gradient descent\index{neural network!gradient descent}. One pass through all the training data is called an \term{epoch}, and training usually runs for many epochs.
+
+\providecolor{fenavy}{HTML}{1B2A6B}
+\providecolor{fegray}{HTML}{4D4D4D}
+
+\begin{figure}[htbp]
+  \centering
+  \scalebox{0.9}{%
+\begin{tikzpicture}[
+    inp/.style={circle, draw=fenavy, fill=fenavy!12, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    hid/.style={circle, draw=fenavy, fill=fenavy!40, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    outn/.style={circle, draw=fenavy, fill=fenavy, text=white, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    act/.style={circle, draw=fegray, fill=white, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    wire/.style={-stealth, thin, fenavy!35, densely dotted},
+    key/.style={-stealth, semithick, fenavy},
+    lab/.style={font=\scriptsize, align=center, anchor=north, text=fegray},
+  ]
+    \foreach \i in {1,2,3} {
+      \node[inp] (x\i) at (0,{2-1.2*\i}) {$x_{\i}$};
+      \node[hid] (h\i) at (2.6,{2-1.2*\i}) {$h_{\i}$};
+    }
+    \node[outn] (yh) at (5.2,-0.4) {$\hat{R}^{e}$};
+    \node[act]  (y)  at (7.6,-0.4) {$R^{e}$};
+
+    % All input-to-hidden weights, with the three into h1 highlighted
+    \foreach \i in {1,2,3} {\foreach \j in {2,3} {\draw[wire] (x\i) -- (h\j);}}
+    \draw[key] (x1) -- node[above, font=\scriptsize, pos=0.45] {$w_{1}$} (h1);
+    \draw[key] (x2) -- node[above, font=\scriptsize, pos=0.6, sloped] {$w_{2}$} (h1);
+    \draw[key] (x3) -- node[above, font=\scriptsize, pos=0.6, sloped] {$w_{3}$} (h1);
+    \foreach \j in {1,2,3} {\draw[-stealth, thin, fenavy!80] (h\j) -- (yh);}
+    \draw[stealth-stealth, thin, fegray] (yh) -- node[above, font=\scriptsize] {compare} (y);
+
+    % Direction of the pass
+    \draw[-stealth, very thick, fenavy!70] (0,1.75) -- node[above, font=\small] {forward pass} (5.2,1.75);
+
+    \node[lab] at (0,-2.0)   {characteristics\\(input layer)};
+    \node[lab] at (2.6,-2.0) {weighted sum\\$+$ ReLU};
+    \node[lab] at (5.2,-1.0) {forecast};
+    \node[lab] at (7.6,-1.0) {actual\\return};
+  \end{tikzpicture}%
+}
+  \caption{The forward pass. The characteristics enter on the left. Each hidden
+    neuron forms a weighted sum of them and applies its activation; the three
+    weights $w_1$, $w_2$ and $w_3$ that feed $h_1$ are drawn solid. The output
+    neuron combines the hidden neurons into a forecast, which is then compared
+    with the actual return.}
+  \label{fig:20-forward}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \scalebox{0.9}{%
+\begin{tikzpicture}[
+    inp/.style={circle, draw=fenavy, fill=fenavy!12, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    hid/.style={circle, draw=fenavy, fill=fenavy!40, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    outn/.style={circle, draw=fenavy, fill=fenavy, text=white, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    act/.style={circle, draw=fegray, fill=white, minimum size=0.7cm, inner sep=0pt, font=\scriptsize},
+    wire/.style={thin, fenavy!30},
+    back/.style={-stealth, thick, fenavy},
+    stepn/.style={circle, fill=fenavy, text=white, font=\scriptsize\bfseries, inner sep=1.2pt},
+    note/.style={font=\scriptsize, align=center, text=fegray},
+  ]
+    \foreach \i in {1,2,3} {
+      \node[inp] (x\i) at (0,{2-1.2*\i}) {$x_{\i}$};
+      \node[hid] (h\i) at (2.6,{2-1.2*\i}) {$h_{\i}$};
+    }
+    \node[outn] (yh) at (5.2,-0.4) {$\hat{R}^{e}$};
+    \node[act]  (y)  at (7.6,-0.4) {$R^{e}$};
+
+    % Forward connections, faded
+    \foreach \i in {1,2,3} {\foreach \j in {1,2,3} {\draw[wire] (x\i) -- (h\j);}}
+    \foreach \j in {1,2,3} {\draw[wire] (h\j) -- (yh);}
+
+    % Step 1: the error
+    \draw[stealth-stealth, thick, fenavy] (yh) -- node[below, font=\scriptsize] {error} (y);
+    \node[stepn] (s1) at (6.4,0.05) {1};
+
+    % Step 2: send the error back to each hidden neuron
+    \foreach \j in {1,2,3} {\draw[back] (yh) -- (h\j);}
+    \node[stepn] at (3.9,0.55) {2};
+
+    % Step 3: gradient for each weight into the hidden layer
+    \foreach \i in {1,2,3} {\draw[back] (h1) -- (x\i);}
+    \node[stepn] at (1.3,1.25) {3};
+
+    % Direction of the pass
+    \draw[-stealth, very thick, fenavy!70] (7.6,1.75) -- node[above, font=\small] {backward pass} (0,1.75);
+
+    \node[note, anchor=north, text width=2.6cm] at (7.0,-2.2) {\textbf{1}\enspace compute the error (the loss)};
+    \node[note, anchor=north, text width=2.6cm] at (3.9,-2.2) {\textbf{2}\enspace send the error back to each neuron};
+    \node[note, anchor=north, text width=2.6cm] at (0.6,-2.2) {\textbf{3}\enspace compute the gradient for each weight, then step};
+  \end{tikzpicture}%
+}
+  \caption{The backward pass, or backpropagation. (1) The forecast is compared
+    with the actual return to give the error. (2) The error is sent back through
+    the output weights to each hidden neuron, which learns its share of the
+    blame. (3) The chain rule turns each neuron's share into the slope of the
+    loss with respect to each of its incoming weights, drawn here for $h_1$ only,
+    and every weight then takes a small step downhill.}
+  \label{fig:20-backprop}
+\end{figure}
 
 \section{Measuring success and interpreting a model}
 \label{sec:20-measure}
