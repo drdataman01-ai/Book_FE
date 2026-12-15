@@ -1,6 +1,6 @@
-"""Lab 18: Does Delta Hedging Remove Option Risk?
+"""Lab 18: Delta Hedging Along Real and Simulated Paths.
 
-Chapter 18 of *Financial Engineering in Practice*.
+Chapter 18 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How much risk is left for an option seller who delta-hedges as
@@ -315,7 +315,7 @@ def _num(spec):
 
 def write_report(out, res, a, b, c, d4, sim):
     m = res["monthly"]
-    md = ["# Lab 18 results: Does Delta Hedging Remove Option Risk?", ""]
+    md = ["# Lab 18 results: Delta Hedging Along Real and Simulated Paths", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** how much risk is left for an option seller who delta-hedges as Black–Scholes prescribes.", "",

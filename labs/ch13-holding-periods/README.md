@@ -1,6 +1,6 @@
-# Lab 13: When Do Investors Sell, and What Does It Cost Them?
+# Lab 13: What Selling Rules Do to an Investor's Returns
 
-Companion lab for **Chapter 13** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 13** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how the rule an investor uses to decide when to sell changes what the investor experiences and keeps.
 

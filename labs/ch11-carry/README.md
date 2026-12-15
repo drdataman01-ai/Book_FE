@@ -1,6 +1,6 @@
-# Lab 11: Do High-Interest Currencies Depreciate Enough to Offset Their Yield?
+# Lab 11: Uncovered Interest Parity and the Carry Trade
 
-Companion lab for **Chapter 11** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 11** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether high-interest currencies fall enough to cancel their extra yield, as uncovered interest parity says they should.
 

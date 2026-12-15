@@ -1,6 +1,6 @@
-"""Lab 2: Four Data Traps.
+"""Lab 2: Data Traps.
 
-Chapter 2 of *Financial Engineering in Practice*.
+Chapter 2 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How the way returns are averaged, missing failures, look-ahead and tiny
@@ -509,7 +509,7 @@ def _t(v):
 
 
 def write_report(out: Path, a, b, c, d, simulated: bool, args):
-    md = ["# Lab 2 results: Four Data Traps", ""]
+    md = ["# Lab 2 results: Data Traps", ""]
     if simulated:
         md += ["> **Simulated data.** Parts A, C and D used simulated returns, so their numbers test the code "
                "only. Run without `--source sim` for real results. (Part B is always a simulation, by design.)", ""]

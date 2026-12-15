@@ -1,6 +1,6 @@
-# Lab 20: Does Machine Learning Find Hidden Alpha?
+# Lab 20: Machine Learning on a Portfolio Panel
 
-Companion lab for **Chapter 20** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 20** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether machine learning finds return predictability that linear models miss, and whether it survives costs.
 

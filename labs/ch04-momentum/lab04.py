@@ -1,6 +1,6 @@
 """Lab 4: Momentum and Its Crashes.
 
-Chapter 4 of *Financial Engineering in Practice*.
+Chapter 4 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether momentum has earned a premium throughout a century of U.S. data,

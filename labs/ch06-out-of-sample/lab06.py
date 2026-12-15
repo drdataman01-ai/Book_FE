@@ -1,6 +1,6 @@
-"""Lab 6: Do Valuations Predict the Equity Premium Out of Sample?
+"""Lab 6: Out-of-Sample Forecasts of the Equity Premium.
 
-Chapter 6 of *Financial Engineering in Practice*.
+Chapter 6 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether predictors that are significant in sample beat the historical mean
@@ -236,7 +236,7 @@ def part_d(df: pd.DataFrame, fc: dict, split: str = "2005-01") -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Part E: the Reality Check on rules with no skill
+# Part E: the dog that did not bark (Cochrane 2008)
 # ---------------------------------------------------------------------------
 
 
@@ -450,7 +450,7 @@ def _num(spec):
 
 
 def write_report(out, df, a, b, c, d, e, sim, period, oos_start):
-    md = ["# Lab 6 results: Do Valuations Predict the Equity Premium Out of Sample?", ""]
+    md = ["# Lab 6 results: Out-of-Sample Forecasts of the Equity Premium", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets. In "
                "the simulation only the dividend-price ratio truly predicts the premium.", ""]

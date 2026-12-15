@@ -1,6 +1,6 @@
-"""Lab 12: Do Forward Rates Predict Future Interest Rates?
+"""Lab 12: Forward Rates and Bond Returns.
 
-Chapter 12 of *Financial Engineering in Practice*.
+Chapter 12 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether forward rates are unbiased forecasts of future short rates, as the
@@ -255,7 +255,7 @@ F2 = _num(".2f")
 
 def write_report(out, ts, a, b, c, dd, sim):
     y = ts["y"]
-    md = ["# Lab 12 results: Do Forward Rates Predict Future Interest Rates?", ""]
+    md = ["# Lab 12 results: Forward Rates and Bond Returns", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** whether forward rates are unbiased forecasts of future short rates, as the expectations hypothesis says they should be.", "",

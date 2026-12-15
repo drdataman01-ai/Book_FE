@@ -1,6 +1,6 @@
-"""Lab 15: The Low-Risk Anomaly.
+"""Lab 15: The Security Market Line and Betting Against Beta.
 
-Chapter 15 of *Financial Engineering in Practice*.
+Chapter 15 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether low-risk stocks earn more than the CAPM predicts, and how much the
@@ -523,7 +523,7 @@ PCT1, T2, F2 = _num("+.1%"), _num(".2f"), _num(".2f")
 
 
 def write_report(out, d, a, b, c, dd, sim):
-    md = ["# Lab 15 results: The Low-Risk Anomaly", ""]
+    md = ["# Lab 15 results: The Security Market Line and Betting Against Beta", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** whether low-risk stocks earn more than the CAPM predicts, and how much the answer depends on how the portfolios are built.", "", f"Sample: {a['period']}. Market premium {a['market_premium']:+.1%} a year.", "",

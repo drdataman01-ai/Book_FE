@@ -1,6 +1,6 @@
-# Lab 15: The Low-Risk Anomaly
+# Lab 15: The Security Market Line and Betting Against Beta
 
-Companion lab for **Chapter 15** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 15** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether low-risk stocks earn more than the CAPM predicts, and how much the answer depends on how the portfolios are built.
 

@@ -1,6 +1,6 @@
-# Lab 21: Do Foundation Models Beat Classical Forecasts?
+# Lab 21: Zero-Shot Forecasts on Six Series
 
-Companion lab for **Chapter 21** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 21** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how foundation models, used zero-shot, compare with classical forecasts.
 

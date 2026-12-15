@@ -1,6 +1,6 @@
-# Lab 17: Do Credit Spreads Compensate Mainly for Expected Default Losses?
+# Lab 17: Decomposing Credit Spreads
 
-Companion lab for **Chapter 17** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 17** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how much of the credit spread expected default losses can explain, and how the remainder behaves over the business cycle.
 

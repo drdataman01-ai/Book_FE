@@ -1,6 +1,6 @@
-# Lab 2: Four Data Traps
+# Lab 2: Data Traps
 
-Companion lab for **Chapter 2** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 2** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how the way returns are averaged, missing failures, look-ahead and tiny stocks change the return a backtest appears to earn.
 

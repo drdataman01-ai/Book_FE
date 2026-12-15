@@ -1,6 +1,6 @@
-# Lab 12: Do Forward Rates Predict Future Interest Rates?
+# Lab 12: Forward Rates and Bond Returns
 
-Companion lab for **Chapter 12** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 12** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether forward rates are unbiased forecasts of future short rates, as the expectations hypothesis says they should be.
 

@@ -1,6 +1,6 @@
-"""Lab 19: Does Selling Options Earn a Reliable Premium?
+"""Lab 19: The Variance Risk Premium and Option-Selling Strategies.
 
-Chapter 19 of *Financial Engineering in Practice*.
+Chapter 19 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether selling index options earns a reliable premium.
@@ -378,7 +378,7 @@ P1, F2 = _num("+.1%"), _num(".2f")
 
 def write_report(out, a, b, c, dd, sim, iv_shift):
     s = a["summary"]
-    md = ["# Lab 19 results: Does Selling Options Earn a Reliable Premium?", ""]
+    md = ["# Lab 19 results: The Variance Risk Premium and Option-Selling Strategies", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** whether selling index options earns a reliable premium.", "", "## Part A: The variance risk premium", "",

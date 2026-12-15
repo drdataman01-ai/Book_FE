@@ -1,6 +1,6 @@
-"""Lab 11: Do High-Interest Currencies Depreciate Enough to Offset Their Yield?
+"""Lab 11: Uncovered Interest Parity and the Carry Trade.
 
-Chapter 11 of *Financial Engineering in Practice*.
+Chapter 11 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether high-interest currencies fall enough to cancel their extra yield,
@@ -261,7 +261,7 @@ STAT = {"mean_annual": _num("+.1%"), "vol_annual": _num(".1%"), "sharpe": _num("
 
 
 def write_report(out, d, a, b, c, dd, sim):
-    md = ["# Lab 11 results: Do High-Interest Currencies Depreciate Enough to Offset Their Yield?", ""]
+    md = ["# Lab 11 results: Uncovered Interest Parity and the Carry Trade", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     if d.get("missing"):

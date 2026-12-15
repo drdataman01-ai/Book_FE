@@ -1,6 +1,6 @@
-# Lab 18: Does Delta Hedging Remove Option Risk?
+# Lab 18: Delta Hedging Along Real and Simulated Paths
 
-Companion lab for **Chapter 18** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 18** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how much risk is left for an option seller who delta-hedges as Black–Scholes prescribes.
 

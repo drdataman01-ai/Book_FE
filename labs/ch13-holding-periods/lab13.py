@@ -1,6 +1,6 @@
-"""Lab 13: When Do Investors Sell, and What Does It Cost Them?
+"""Lab 13: What Selling Rules Do to an Investor's Returns.
 
-Chapter 13 of *Financial Engineering in Practice*.
+Chapter 13 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How the rule an investor uses to decide when to sell changes what the
@@ -334,7 +334,7 @@ def _num(spec):
 
 
 def write_report(out, period, a, b, c, d, dec, e, args, sim):
-    md = ["# Lab 13 results: When Do Investors Sell, and What Does It Cost Them?", ""]
+    md = ["# Lab 13 results: What Selling Rules Do to an Investor's Returns", ""]
     if sim:
         md += ["> **Simulated industry data.** Parts C and D test that the code runs; they say nothing about real "
                "markets. Parts A, B and E use simulated prices by design.", ""]

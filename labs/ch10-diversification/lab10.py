@@ -1,6 +1,6 @@
-"""Lab 10: Does Diversification Fail When You Need It Most?
+"""Lab 10: Correlations in Calm Markets and in Crises.
 
-Chapter 10 of *Financial Engineering in Practice*.
+Chapter 10 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How correlations behave in falling and volatile markets, and how much
@@ -396,7 +396,7 @@ def _num(spec):
 
 def write_report(out, a, b, c, dd, sim, missing):
     f2, pc = _num("+.2f"), _num("+.1%")
-    md = ["# Lab 10 results: Does Diversification Fail When You Need It Most?", ""]
+    md = ["# Lab 10 results: Correlations in Calm Markets and in Crises", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     if missing:

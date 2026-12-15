@@ -1,6 +1,6 @@
 """Lab 16: Two Standards of Evidence for Published Anomalies.
 
-Chapter 16 of *Financial Engineering in Practice*.
+Chapter 16 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How the share of published predictors that hold up changes when each

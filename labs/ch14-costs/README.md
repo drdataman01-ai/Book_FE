@@ -1,6 +1,6 @@
-# Lab 14: What Survives the Trip from Paper to Portfolio?
+# Lab 14: Paper Returns, Trading Costs and Capacity
 
-Companion lab for **Chapter 14** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 14** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how much of a backtest's profit remains once trading costs and capacity are counted.
 

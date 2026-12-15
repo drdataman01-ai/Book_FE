@@ -1,6 +1,6 @@
-# Lab 6: Do Valuations Predict the Equity Premium Out of Sample?
+# Lab 6: Out-of-Sample Forecasts of the Equity Premium
 
-Companion lab for **Chapter 6** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 6** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether predictors that are significant in sample beat the historical mean out of sample.
 

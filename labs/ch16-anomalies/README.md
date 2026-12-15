@@ -1,6 +1,6 @@
 # Lab 16: Two Standards of Evidence for Published Anomalies
 
-Companion lab for **Chapter 16** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 16** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how the share of published predictors that hold up changes when each side's standards of evidence are applied to the same data.
 

@@ -1,6 +1,6 @@
-# Lab 3: Do Size and Value Explain Returns That Beta Cannot?
+# Lab 3: Multifactor Models and Redundant Factors
 
-Companion lab for **Chapter 3** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 3** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how much additional factors add to the CAPM in explaining differences in portfolio returns, and which of the many published factors add anything once the others are known.
 

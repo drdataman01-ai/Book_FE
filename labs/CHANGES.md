@@ -1,3 +1,37 @@
+# Changes: labs aligned with the 23-chapter book (15 December 2026)
+
+The book has 23 chapters and no capstone, so the capstone lab (ch24-capstone) has been removed. References to Lab 24
+and Chapter 24 in the sections below describe earlier versions and no longer apply.
+
+Labs:
+
+- Removed `ch24-capstone/`.
+- Book title corrected from *Financial Engineering in Practice* to *Financial Engineering and the Evidence* in every
+  README, lab script, notebook and `fintest/__init__.py` (Labs 1-22).
+- Lab titles in READMEs, scripts, notebooks and report headings now match the lab titles in the book (Labs 2, 3, 5, 6,
+  8-15 and 17-22).
+- Lab 5: new `--delay N` option (extra trading days between signal and trade) for Part B, so the one-day-delay check
+  described in the book can be run; README option list and Exercise 1 updated.
+- Lab 6: stale section comment for Part E corrected.
+- Lab 22: added README.md, requirements.txt, .gitignore, data/.gitkeep and tests/test_lab22.py (7 tests). No
+  walkthrough notebook yet.
+- Removed `__pycache__` folders.
+- Lab 23 is still missing from the labs folder.
+
+Book (chapters/):
+
+- preface.tex: removed the reference to the capstone project; ch24.tex (the capstone chapter, not included in fe.tex)
+  deleted; references.tex: removed Bouman & Jacobsen (2002), Gelman & Loken (2014) and Simonsohn, Simmons & Nelson
+  (2020), which were cited only in ch24.tex.
+- ch01.tex: rewrote the garbled deflated-Sharpe-ratio sentence in Lab 1, Part 3.
+- ch05.tex and ch05-infographic.tex: "a few thousand" rules changed to "about 1,800" (the code tests 1,764).
+- ch09.tex and ch09-infographic.tex: removed the turnover figures that came from a simulated run (74% against 3%).
+- ch19.tex: noted that the rebuilt option strategies start in 1990, so October 1987 appears only in Cboe's histories.
+- ch22.tex: Part D is retrained yearly, not monthly; Part B uses a shallow random-feature network; the robustness
+  check with large-stock factors (not in the code) replaced by the 120-month window that the code runs.
+- Lab figures that the code produces but the book never cited are now cited in Labs 3, 4, 5 (5.4-5.5), 6, 12 (12.1),
+  14 (14.3-14.5), 16 and 20.
+
 # Changes: replacing the duplicated multiple-testing labs (December 2026)
 
 Six lab parts across five labs each simulated luck from multiple testing. One simulation is kept (Lab 1, Part B);

@@ -1,6 +1,6 @@
-# Lab 9: Do Optimized Portfolios Beat Naive Ones?
+# Lab 9: Optimized Portfolios Against 1/N
 
-Companion lab for **Chapter 9** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 9** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how optimized portfolio strategies compare with equal weighting (1/N) out of sample.
 

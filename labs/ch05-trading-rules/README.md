@@ -1,6 +1,6 @@
-# Lab 5: Do Simple Trading Rules Beat Buy-and-Hold?
+# Lab 5: Trend Rules and the Cost of Searching
 
-Companion lab for **Chapter 5** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 5** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how trend rules perform against buy-and-hold, and how much of their apparent success remains after correcting for the number of rules tried.
 
@@ -59,6 +59,7 @@ Simulated results are not evidence about markets; the report and figures are lab
 --n-boot N                Part B bootstrap samples (default 1,000)
 --block L                 Part B mean block length in days (default 10)
 --cost C                  Part B one-way cost per switch, decimal (default 0)
+--delay N                 Part B extra trading days between signal and trade (default 0)
 --fast                    smaller rule universe and fewer bootstrap samples
 ```
 
@@ -95,7 +96,7 @@ ch05-trading-rules/
 
 ## Exercises
 
-1. Re-run Part B with `--cost 0.0005`. How many rules beat buy-and-hold now?
+1. Re-run Part B with `--cost 0.001` (0.1% per switch), and then with `--delay 1`. How many rules beat buy-and-hold now?
 2. Restrict the universe to the 26 original rules (edit `rule_universe`). Does the Reality Check p-value fall?
 3. In Part E, replace the 12-month lookback with 3 and 24 months. Is 12 special?
 

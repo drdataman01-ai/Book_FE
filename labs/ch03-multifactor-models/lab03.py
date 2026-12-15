@@ -1,6 +1,6 @@
-"""Lab 3: Do Size and Value Explain Returns That Beta Cannot?
+"""Lab 3: Multifactor Models and Redundant Factors.
 
-Chapter 3 of *Financial Engineering in Practice*.
+Chapter 3 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How much additional factors add to the CAPM in explaining differences in
@@ -435,7 +435,7 @@ def _num(spec):
 
 def write_report(out: Path, a, b, c, sim: bool):
     s = a["sample"]
-    md = ["# Lab 3 results: Do Size and Value Explain Returns That Beta Cannot?", ""]
+    md = ["# Lab 3 results: Multifactor Models and Redundant Factors", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** how much additional factors add to the CAPM in explaining differences in portfolio returns, and which of the many published factors add anything once the others are known.", "",

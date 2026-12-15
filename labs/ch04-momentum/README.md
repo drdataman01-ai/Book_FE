@@ -1,6 +1,6 @@
 # Lab 4: Momentum and Its Crashes
 
-Companion lab for **Chapter 4** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 4** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether momentum has earned a premium throughout a century of U.S. data, when its crashes occur, and whether volatility scaling can make it holdable.
 

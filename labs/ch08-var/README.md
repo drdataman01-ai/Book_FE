@@ -1,6 +1,6 @@
-# Lab 8: Value at Risk and Its Backtests
+# Lab 8: Backtesting Value at Risk
 
-Companion lab for **Chapter 8** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 8** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how often losses exceed a 99% VaR, in calm markets and in crises, for six common models.
 

@@ -1,6 +1,6 @@
 """Lab 1: Brilliant by Chance.
 
-Chapter 1 of *Financial Engineering in Practice*.
+Chapter 1 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How good a track record luck alone can produce, and how high the bar must

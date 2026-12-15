@@ -1,6 +1,6 @@
-"""Lab 9: Do Optimized Portfolios Beat Naive Ones?
+"""Lab 9: Optimized Portfolios Against 1/N.
 
-Chapter 9 of *Financial Engineering in Practice*.
+Chapter 9 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How optimized portfolio strategies compare with equal weighting (1/N) out
@@ -274,7 +274,7 @@ SUMFMT = {"mean_annual": _num("+.1%"), "vol_annual": _num(".1%"), "sharpe": _num
 
 
 def write_report(out, label, a, b, c, dd, sim, cost):
-    md = ["# Lab 9 results: Do Optimized Portfolios Beat Naive Ones?", ""]
+    md = ["# Lab 9 results: Optimized Portfolios Against 1/N", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** how optimized portfolio strategies compare with equal weighting (1/N) out of sample.",

@@ -1,6 +1,6 @@
-# Lab 19: Does Selling Options Earn a Reliable Premium?
+# Lab 19: The Variance Risk Premium and Option-Selling Strategies
 
-Companion lab for **Chapter 19** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 19** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** whether selling index options earns a reliable premium.
 

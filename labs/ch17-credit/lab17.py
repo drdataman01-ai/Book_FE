@@ -1,6 +1,6 @@
-"""Lab 17: Do Credit Spreads Compensate Mainly for Expected Default Losses?
+"""Lab 17: Decomposing Credit Spreads.
 
-Chapter 17 of *Financial Engineering in Practice*.
+Chapter 17 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How much of the credit spread expected default losses can explain, and how
@@ -304,7 +304,7 @@ P2 = _num(".2%")
 
 
 def write_report(out, a, b, c, dd, sim):
-    md = ["# Lab 17 results: Do Credit Spreads Compensate Mainly for Expected Default Losses?", ""]
+    md = ["# Lab 17 results: Decomposing Credit Spreads", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** how much of the credit spread expected default losses can explain, and how the remainder behaves over the business cycle.",

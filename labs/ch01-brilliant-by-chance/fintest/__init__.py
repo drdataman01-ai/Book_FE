@@ -1,4 +1,4 @@
-"""fintest: the analysis module for *Financial Engineering in Practice*.
+"""fintest: the analysis module for *Financial Engineering and the Evidence*.
 
 This copy contains the parts Lab 1 uses:
 

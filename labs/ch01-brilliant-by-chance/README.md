@@ -1,6 +1,6 @@
 # Lab 1: Brilliant by Chance
 
-Companion lab for **Chapter 1** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 1** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how good a track record luck alone can produce, and how high the bar must be before a record counts as evidence of skill.
 

@@ -1,6 +1,6 @@
 """Lab 7: Forecasting Volatility.
 
-Chapter 7 of *Financial Engineering in Practice*.
+Chapter 7 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How predictable volatility is, which models forecast it best, and whether

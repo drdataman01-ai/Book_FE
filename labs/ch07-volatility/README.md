@@ -1,6 +1,6 @@
 # Lab 7: Forecasting Volatility
 
-Companion lab for **Chapter 7** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 7** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how predictable volatility is, which models forecast it best, and whether the forecasts help an investor.
 

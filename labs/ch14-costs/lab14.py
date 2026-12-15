@@ -1,6 +1,6 @@
-"""Lab 14: What Survives the Trip from Paper to Portfolio?
+"""Lab 14: Paper Returns, Trading Costs and Capacity.
 
-Chapter 14 of *Financial Engineering in Practice*.
+Chapter 14 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How much of a backtest's profit remains once trading costs and capacity
@@ -413,7 +413,7 @@ def _money(v):
 
 def write_report(out, df, a, b, c, sens, d, e, args, sim):
     period = f"{df.index[0]} to {df.index[-1]}"
-    md = ["# Lab 14 results: What Survives the Trip from Paper to Portfolio?", ""]
+    md = ["# Lab 14 results: Paper Returns, Trading Costs and Capacity", ""]
     if sim:
         md += ["> **Simulated factor data.** Parts A, C and D test that the code runs; they say nothing about real "
                "markets. Parts B and E use a simulated stock universe by design.", ""]

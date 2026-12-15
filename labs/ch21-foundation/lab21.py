@@ -1,6 +1,6 @@
-"""Lab 21: Do Foundation Models Beat Classical Forecasts?
+"""Lab 21: Zero-Shot Forecasts on Six Series.
 
-Chapter 21 of *Financial Engineering in Practice*.
+Chapter 21 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How foundation models, used zero-shot, compare with classical forecasts.
@@ -280,7 +280,7 @@ def _num(spec):
 
 
 def write_report(out, a, c, sim, notes, args, fm_names):
-    md = ["# Lab 21 results: Do Foundation Models Beat Classical Forecasts?", ""]
+    md = ["# Lab 21 results: Zero-Shot Forecasts on Six Series", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += [f"Foundation models evaluated: {', '.join(fm_names) if fm_names else 'none installed'}.", ""]

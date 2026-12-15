@@ -1,6 +1,6 @@
-"""Lab 8: Value at Risk and Its Backtests.
+"""Lab 8: Backtesting Value at Risk.
 
-Chapter 8 of *Financial Engineering in Practice*.
+Chapter 8 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How often losses exceed a 99% VaR, in calm markets and in crises, for six
@@ -434,7 +434,7 @@ def _num(spec):
 
 def write_report(out, fc, a, b, c, dd, sim):
     p = a["period"]
-    md = ["# Lab 8 results: Value at Risk and Its Backtests", ""]
+    md = ["# Lab 8 results: Backtesting Value at Risk", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** how often losses exceed a 99% VaR, in calm markets and in crises, for six common models.", "",

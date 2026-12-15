@@ -1,6 +1,6 @@
-"""Lab 5: Do Simple Trading Rules Beat Buy-and-Hold?
+"""Lab 5: Trend Rules and the Cost of Searching.
 
-Chapter 5 of *Financial Engineering in Practice*.
+Chapter 5 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   How trend rules perform against buy-and-hold, and how much of their
@@ -312,11 +312,13 @@ def part_a(d: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def strategy_minus_benchmark(d: dict, pos: np.ndarray, cost: float = 0.0) -> pd.DataFrame:
-    """Daily return of each long-or-cash rule minus buy-and-hold. pos[t] is decided at the close of t."""
+def strategy_minus_benchmark(d: dict, pos: np.ndarray, cost: float = 0.0, delay: int = 0) -> pd.DataFrame:
+    """Daily return of each long-or-cash rule minus buy-and-hold. pos[t] is decided at the close of t and, with
+    `delay` extra days, first held on day t + 1 + delay."""
     mkt = d["mkt_daily"].to_numpy()
     rf = d["rf_daily"].reindex(d["mkt_daily"].index).fillna(0).to_numpy()
-    P = np.vstack([np.zeros((1, pos.shape[1]), dtype=pos.dtype), pos[:-1]])  # position held during day t
+    lag = 1 + max(0, int(delay))
+    P = np.vstack([np.zeros((lag, pos.shape[1]), dtype=pos.dtype), pos[:-lag]])  # position held during day t
     strat = P * mkt[:, None] + (1 - P) * rf[:, None]
     if cost:
         strat -= cost * np.abs(np.diff(np.vstack([P[:1], P]), axis=0))
@@ -324,11 +326,11 @@ def strategy_minus_benchmark(d: dict, pos: np.ndarray, cost: float = 0.0) -> pd.
 
 
 def part_b(d: dict, n_boot: int = 1000, block: float = 10, window_years: int = 10, window_boot: int = 200,
-           cost: float = 0.0, seed: int = 0, universe=None) -> dict:
+           cost: float = 0.0, seed: int = 0, universe=None, delay: int = 0) -> dict:
     rules = universe or rule_universe()
     lp = d["logp"]
     pos = rule_positions(lp.to_numpy(), rules)
-    dm = strategy_minus_benchmark(d, pos, cost)
+    dm = strategy_minus_benchmark(d, pos, cost, delay)
     burn = 300  # skip the start, where the longest averages are not yet defined
     dm = dm.iloc[burn:]
     split = pd.Timestamp(SPLIT)
@@ -350,7 +352,7 @@ def part_b(d: dict, n_boot: int = 1000, block: float = 10, window_years: int = 1
         roll.append({"end_year": y + window_years - 1, "p_nominal": rc["p_nominal"],
                      "p_reality_check": rc["p_reality_check"], "p_spa": rc["p_spa"],
                      "best_rule": rules[rc["best"]].name, "best_excess_annual": rc["best_mean"] * 252})
-    return {"table": pd.DataFrame(rows), "rolling": pd.DataFrame(roll), "n_rules": len(rules), "cost": cost,
+    return {"table": pd.DataFrame(rows), "rolling": pd.DataFrame(roll), "n_rules": len(rules), "cost": cost, "delay": delay,
             "block": block, "n_boot": n_boot}
 
 
@@ -591,7 +593,7 @@ def _num(spec):
 
 
 def write_report(out, d, a, b, c, dd, e, sim):
-    md = ["# Lab 5 results: Do Simple Trading Rules Beat Buy-and-Hold?", ""]
+    md = ["# Lab 5 results: Trend Rules and the Cost of Searching", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** how trend rules perform against buy-and-hold, and how much of their apparent success remains after correcting for the number of rules tried.",
@@ -608,7 +610,7 @@ def write_report(out, d, a, b, c, dd, e, sim):
     md += ["## Part B: The search correction", "",
            f"{b['n_rules']:,} rules (moving-average crossovers and breakouts, with bands and holding periods), each "
            "long the market or in Treasury bills, against buy-and-hold; one-way cost per switch "
-           f"{b['cost']:.2%}; {b['n_boot']} bootstrap samples.", "",
+           f"{b['cost']:.2%}; signal-to-trade delay {b.get('delay', 0)} extra day(s); {b['n_boot']} bootstrap samples.", "",
            _md(b["table"], {"best_excess_annual": _num("+.2%"), "best_t": _num(".2f"), "p_nominal": _num(".4f"),
                             "p_reality_check": _num(".3f"), "p_spa": _num(".3f")}), "",
            "![Lab Figure 5.2](fig5_2_rolling_pvalues.png)", ""]
@@ -666,6 +668,7 @@ def parse_args(argv=None):
     ap.add_argument("--n-boot", type=int, default=1000, help="Part B bootstrap samples")
     ap.add_argument("--block", type=float, default=10, help="Part B mean block length (days)")
     ap.add_argument("--cost", type=float, default=0.0, help="Part B one-way cost per switch (decimal)")
+    ap.add_argument("--delay", type=int, default=0, help="Part B: extra trading days between signal and trade")
     ap.add_argument("--fast", action="store_true", help="a smaller rule universe and fewer bootstrap samples")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--sim-seed", type=int, default=0)
@@ -700,7 +703,7 @@ def run(args) -> dict:
     a = part_a(d)
     universe = rule_universe(shorts=(1, 5, 20), longs=(50, 150, 200), breakouts=(20, 50, 200),
                              bands=(0.0, 0.01), holds=(0, 10)) if args.fast else None
-    b = part_b(d, n_boot=200 if args.fast else args.n_boot, block=args.block, cost=args.cost, seed=args.seed,
+    b = part_b(d, n_boot=200 if args.fast else args.n_boot, block=args.block, cost=args.cost, delay=args.delay, seed=args.seed,
                window_boot=100 if args.fast else 200, universe=universe)
     c, dd = part_c(d), part_d(d)
     e = part_e(d, n_boot=100 if args.fast else 500, seed=args.seed)

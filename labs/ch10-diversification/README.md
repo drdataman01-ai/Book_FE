@@ -1,6 +1,6 @@
-# Lab 10: Does Diversification Fail When You Need It Most?
+# Lab 10: Correlations in Calm Markets and in Crises
 
-Companion lab for **Chapter 10** of *Financial Engineering in Practice*.
+Companion lab for **Chapter 10** of *Financial Engineering and the Evidence*.
 
 **What you will explore:** how correlations behave in falling and volatile markets, and how much protection diversification gives when it is needed most.
 

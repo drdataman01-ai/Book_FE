@@ -1,6 +1,6 @@
-"""Lab 20: Does Machine Learning Find Hidden Alpha?
+"""Lab 20: Machine Learning on a Portfolio Panel.
 
-Chapter 20 of *Financial Engineering in Practice*.
+Chapter 20 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether machine learning finds return predictability that linear models
@@ -343,7 +343,7 @@ FMT = {"r2_oos_pct": _num("+.3f"), "dm_t_vs_ols3": _num("+.2f"), "ls_mean_monthl
 
 
 def write_report(out, a, b, c, d, sim, notes, args):
-    md = ["# Lab 20 results: Does Machine Learning Find Hidden Alpha?", ""]
+    md = ["# Lab 20 results: Machine Learning on a Portfolio Panel", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     if notes:

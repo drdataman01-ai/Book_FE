@@ -1,6 +1,6 @@
-"""Lab 22: Does Attention Across Assets Price Returns Better?
+"""Lab 22: A Linear-Transformer SDF on Anomaly Portfolios.
 
-Chapter 22 of *Financial Engineering in Practice*.
+Chapter 22 of *Financial Engineering and the Evidence*.
 
 WHAT YOU WILL EXPLORE
   Whether attention across assets improves an SDF's out-of-sample pricing
@@ -447,7 +447,7 @@ def _num(spec):
 
 
 def write_report(out, p, sc, cst, rob, att, tim, torch_ok, sim, split, args):
-    md = ["# Lab 22 results: Does Attention Across Assets Price Returns Better?", ""]
+    md = ["# Lab 22 results: A Linear-Transformer SDF on Anomaly Portfolios", ""]
     if sim:
         md += ["> **Simulated data.** These results test that the code runs; they say nothing about real markets.", ""]
     md += ["**What you will explore:** whether attention across assets improves an SDF's out-of-sample pricing and Sharpe ratio.", "",
