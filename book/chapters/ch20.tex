@@ -714,17 +714,21 @@ Training works as follows. The weights start at small random values, and each ro
 The statistical test is the out-of-sample $R^2$\index{out-of-sample R-squared@out-of-sample $R^2$}. The version used for individual stocks differs from the one used for the market in Chapter~\ref{ch:06}. Both compare the model's squared forecast errors with those of a simple benchmark, and they differ only in the benchmark. The shaded box gives the two formulas.
 
 \begin{technote}
-\textbf{Technical note: two versions of the out-of-sample $R^2$.} For the market, Campbell and Thompson (2008) use the historical mean $\bar{R}^{e}_t$, as in Equation~\eqref{eq:09-r2os}:
+\textbf{Technical note: two versions of the out-of-sample $R^2$.} For the market, Campbell and Thompson (2008) use the historical mean, as in Equation~\eqref{eq:09-r2os}:
 \begin{equation}
   R^2_{\text{OS}} = 1 - \frac{\sum_{t} \left(R^{e}_{t+1} - \hat{R}^{e}_{t+1}\right)^2}{\sum_{t} \left(R^{e}_{t+1} - \bar{R}^{e}_t\right)^2}
   \label{eq:20-r2-mean}
 \end{equation}
-For individual stocks, Gu, Kelly and Xiu (2020) use a forecast of zero, and they pool the errors over all stocks $i$ and months $t$ in the test period:
+Here $R^{e}_{t+1}$ is the market's actual excess return in month $t+1$, and $\hat{R}^{e}_{t+1}$ is the model's forecast of it, made with information available at the end of month $t$. The benchmark forecast $\bar{R}^{e}_t$ is the historical mean, the average excess return from the start of the sample up to month $t$. The sums run over all months $t$ in the test period. The numerator is therefore the sum of the model's squared forecast errors, and the denominator is the sum of the historical mean's squared forecast errors.
+
+For individual stocks, Gu, Kelly and Xiu (2020) use a forecast of zero, and they pool the errors over all stocks and months in the test period:
 \begin{equation}
   R^2_{\text{OS},0} = 1 - \frac{\sum_{i,t} \left(R^{e}_{i,t+1} - \hat{R}^{e}_{i,t+1}\right)^2}{\sum_{i,t} \left(R^{e}_{i,t+1}\right)^2}
   \label{eq:20-r2}
 \end{equation}
-The only change is in the denominator, which holds the benchmark's squared errors. In Equation~\eqref{eq:20-r2-mean} the benchmark forecasts the historical mean; in Equation~\eqref{eq:20-r2} it forecasts zero, so its squared errors are simply the squared returns.
+Here $R^{e}_{i,t+1}$ is the actual excess return of stock $i$ in month $t+1$, and $\hat{R}^{e}_{i,t+1}$ is the model's forecast of it. The extra subscript $i$ marks the stock, and the sums now run over every stock $i$ and every month $t$ in the test period, so that each stock-month counts as one forecast. The subscript 0 in $R^2_{\text{OS},0}$ records that the benchmark forecast is zero.
+
+The only change is in the denominator, which holds the benchmark's squared errors. In Equation~\eqref{eq:20-r2-mean}, the benchmark forecasts the historical mean $\bar{R}^{e}_t$, so each of its errors is $R^{e}_{t+1} - \bar{R}^{e}_t$. In Equation~\eqref{eq:20-r2}, the benchmark forecasts zero, so each of its errors is $R^{e}_{i,t+1} - 0$, and its squared errors are simply the squared returns. In both versions, a positive $R^2$ means that the model's squared errors are smaller than the benchmark's, and a negative $R^2$ means that the model forecasts worse than the benchmark.
 \end{technote}
 
 Each version uses whichever benchmark is harder to beat in its setting.
@@ -868,7 +872,7 @@ Leippold, Wang and Zhou (2022) found stronger predictability in China's retail-d
 \subsection{The virtue of complexity, and a second look}
 \label{sec:20-complexity}
 
-The bias--variance trade-off of Figure~\ref{fig:09-biasvar} suggests that beyond some point more parameters only hurt. Belkin, Hsu, Ma and Mandal (2019) documented \term{double descent}\index{double descent|textbf} (Figure~\ref{fig:20-doubledescent}): test error peaks at the \term{interpolation threshold}\index{interpolation threshold|textbf}, where parameters equal observations and the model fits the training data exactly, and can fall again beyond it, because estimation then picks the fit with the smallest coefficients, a hidden form of shrinkage.
+The bias--variance trade-off of Figure~\ref{fig:09-biasvar} suggests that beyond some point more parameters only hurt. That picture, however, was drawn for models with fewer parameters than training observations, which was the normal case in statistics for most of its history. Modern neural networks often have far more parameters than observations. Belkin, Hsu, Ma and Mandal (2019) asked what happens when complexity keeps rising past that point, and they found a surprise. Test error can rise, peak and then fall a second time. They called this pattern \term{double descent}\index{double descent|textbf} (Figure~\ref{fig:20-doubledescent}).
 
 \providecolor{fenavy}{HTML}{1B2A6B}
 \providecolor{fegray}{HTML}{4D4D4D}
@@ -878,7 +882,8 @@ The bias--variance trade-off of Figure~\ref{fig:09-biasvar} suggests that beyond
   \scalebox{0.9}{%
 \begin{tikzpicture}[
     declare function={
-      dtest(\x)  = 0.30 + 0.25/(\x + 0.6) + 0.28/((\x - 4)^2 + 0.4);
+      dtest(\x)  = 0.30 + 0.25/(\x + 0.6) + 0.28/((\x - 4)^2 + 0.4)
+                   + 0.135*max(\x - 4, 0)^2/(max(\x - 4, 0)^2 + 2);
       dtrain(\x) = 0.62*(1 - \x/4)^1.3;
     }]
   \begin{axis}[
@@ -904,8 +909,11 @@ The bias--variance trade-off of Figure~\ref{fig:09-biasvar} suggests that beyond
     % Test error: classical U, peak at the threshold, second descent
     \addplot[fenavy, very thick, domain=0:10] {dtest(x)};
 
+    % Level of the best model in the classical regime
+    \draw[gray, densely dotted, thin] (axis cs:1.78,0.458) -- (axis cs:10,0.458);
+
     % Right-hand labels
-    \node[fenavy, anchor=west] at (axis cs:10.1,0.33) {test error};
+    \node[fenavy, anchor=west] at (axis cs:10.1,0.46) {test error};
     \node[fegray, anchor=west] at (axis cs:10.1,0.09) {training error};
 
     % Regimes
@@ -916,17 +924,32 @@ The bias--variance trade-off of Figure~\ref{fig:09-biasvar} suggests that beyond
   \end{axis}
   \end{tikzpicture}%
 }
-  \caption{Double descent. To the left of the interpolation threshold, test
-    error follows the U shape of Figure~\ref{fig:09-biasvar}. Near the
-    threshold the model can fit the training data exactly, and test error
-    peaks. Beyond it, among the many models that fit the training data
-    exactly, estimation picks the one with the smallest coefficients, and
-    test error can fall again. The curve is stylized; whether the second
-    descent appears, and how far it falls, depends on the problem.}
+  \caption{Double descent. The solid line is test error and the dotted line is
+    training error. To the left of the interpolation threshold, test error
+    follows the U shape of Figure~\ref{fig:09-biasvar}. At the threshold, the
+    model has just enough parameters to fit every training observation exactly,
+    and test error peaks. Beyond it, among the many models that fit the training
+    data exactly, estimation picks the one with the smallest coefficients, and
+    test error can fall again, here to about the level of the best model in the
+    classical regime (thin dotted line). The curve is stylized; whether the second
+    descent appears, and whether it ends above or below that level, depends on
+    the problem.}
   \label{fig:20-doubledescent}
 \end{figure}
 
-Kelly, Malamud and Zhou (2024) argued that simple models understate predictability when the true relationship is unknown. Expanding the Goyal--Welch\index{Goyal--Welch critique} predictors into thousands of \term{random Fourier features}\index{random Fourier features|textbf}, random nonlinear transformations, and fitting them on windows as short as 12 months, they found that \term{market timing}\index{market timing} improved with complexity, even with a negative out-of-sample $R^2$. Nagel (2025) showed that when features far outnumber training months, the forecast becomes a weighted average of recent returns, a \term{volatility-timed momentum}\index{momentum!volatility-managed|textbf} strategy. On artificial data in which returns reverse, the method built the same strategy and performed poorly, so in his reading its historical success came from momentum happening to work. The debate is still active.
+Figure~\ref{fig:20-doubledescent} can be read in three parts, from left to right. Its axes are the same as those of Figure~\ref{fig:09-biasvar}, but the horizontal axis now extends much further, and the figure adds the training error as a dotted line. The dashed vertical line is the \term{interpolation threshold}\index{interpolation threshold|textbf}, the point at which the model has exactly as many parameters as there are training observations. To \emph{interpolate} means to pass exactly through every data point, and this is the first point at which the model can do so.
+
+\textbf{How can a model have more parameters than observations?} Each coefficient or weight that a model estimates counts as one parameter, and each data point used to fit it counts as one observation. In most regressions, observations far outnumber parameters. OLS-3, for example, estimates four parameters from millions of stock-months. Large models reverse the balance. A network of the kind in Equation~\eqref{eq:20-nn}, with the 920 inputs of Gu, Kelly and Xiu and a hidden layer of only 32 neurons, already has about 29,500 weights, and the networks behind modern image and language models have billions. The balance can also tip because data are scarce. Kelly, Malamud and Zhou (2024), discussed below, fitted thousands of features on windows of only 12 monthly observations. Ordinary least squares cannot handle this case, because with more unknowns than equations it has no unique solution. A simple example shows why. Two points determine a straight line, but one point does not: infinitely many lines, each with its own intercept and slope, pass through it. A model with more parameters than observations is in the same position, and the rest of the figure is about how it chooses among many fits that are all exact.
+
+\textbf{The classical regime.} To the left of the threshold, the figure repeats Figure~\ref{fig:09-biasvar}. Each added parameter lets the model fit the training data a little better, so training error falls steadily. Test error falls at first, because the model captures more of the true pattern, and then rises, because the model starts to fit noise.
+
+\textbf{The peak at the threshold.} At the threshold, training error reaches zero, because there is exactly one set of coefficients that makes the model pass through every training observation. That is the problem. The model has no freedom left, so it must bend to fit every noisy return exactly, and the only way to do so is with very large coefficients of opposite signs that nearly cancel each other. A familiar example is a polynomial with ten coefficients fitted through ten points. It passes through every point but swings wildly between them. Such a model has the highest possible variance, and its test error is at its worst.
+
+\textbf{The second descent.} \textbf{When a model has more parameters than observations}, as it does to the right of the threshold, many different sets of coefficients fit the training data exactly, so training error stays at zero, and the question becomes which of them the estimation picks. The standard methods pick the one whose coefficients are smallest. Least squares, when it has more unknowns than equations, is usually computed this way, and gradient descent that starts from small weights, as in Section~\ref{sec:20-nn}, tends to end up there too. Choosing the smallest coefficients is exactly what ridge regression does with a very small penalty, so the over-parameterized model is regularized even though no penalty was written down. This hidden form of shrinkage is called \term{implicit regularization}\index{regularization!implicit|textbf}. As parameters are added, the fit can be spread across more and more coefficients, each of them smaller. The noise in the training data is then spread thinly rather than concentrated in a few large coefficients, much as averaging many trees in a random forest spreads out the errors of each tree. The fitted function becomes smoother, and test error can fall again.
+
+Double descent does not overturn the bias--variance trade-off; it refines what ``complexity'' means. The raw number of parameters turns out to be a poor measure. What matters is how far the coefficients are free to move, and beyond the threshold, the hidden shrinkage keeps them small. Two cautions apply. The second descent does not always fall below the best point of the classical regime, and with a faint signal, such as that in stock returns, the simple model at the bottom of the first U may still win. The idea nonetheless matters for this chapter, because it underlies the argument of the next paragraph that very large models can forecast returns well.
+
+Kelly, Malamud and Zhou (2024) argued that simple models understate predictability when the true relationship is unknown. They expanded the Goyal--Welch\index{Goyal--Welch critique} predictors into thousands of \term{random Fourier features}\index{random Fourier features|textbf}, which are random nonlinear transformations of the predictors, and fitted models of increasing size on windows as short as 12 months. They then used each model's forecast for \term{market timing}\index{market timing}, holding more stocks when the forecast was high and fewer when it was low. The larger the model, the higher the Sharpe ratio of this timing strategy, even though the forecasts themselves had a negative out-of-sample $R^2$. The forecasts were poor as point estimates, but they still tended to rise before good months and fall before bad ones, and that is all a timing strategy needs. Nagel (2025) showed that when features far outnumber training months, the forecast becomes a weighted average of recent returns, a \term{volatility-timed momentum}\index{momentum!volatility-managed|textbf} strategy. On artificial data in which returns reverse, the method built the same strategy and performed poorly, so in his reading its historical success came from momentum happening to work. The debate is still active.
 
 Two lessons follow for any complex model: compare it with the simple strategy it may be reproducing, and test it on simulated data with a known truth (Section~\ref{sec:09-insample}). As Chapter~\ref{ch:06} showed, in-sample fit is a poor guide: the methods that worked build shrinkage and validation into the estimator, and their gains are largest in the cross-section and in hard-to-trade corners of the market, and smallest and most disputed for the market as a whole.
 
